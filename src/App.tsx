@@ -2730,7 +2730,7 @@ export default function App() {
     stopTaalPlayback();
     setSelectedRagaName(artist.signatureRaga.name);
     setSelectedTaalName(artist.signatureTaal.name);
-    setStudioTimbre(artist.timbre);
+    setStudioTimbre(artist.timbre === 'vocal' ? 'sitar' : artist.timbre);
     setActiveMode('studio');
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4153,7 +4153,7 @@ export default function App() {
                       clearArohaTimeouts();
                       setSelectedRagaName(e.target.value);
                       const found = ragaCatalog.find((entry) => entry.raga.name === e.target.value);
-                      if (found) setStudioTimbre(found.defaultTimbre);
+                      if (found) setStudioTimbre(found.defaultTimbre === 'vocal' ? 'sitar' : found.defaultTimbre);
                     }}
                     className="w-full rounded-xl bg-[#2A1812] border border-[#F59E0B]/70 px-3 py-2.5 text-sm font-semibold text-[#FDF6EA] cursor-pointer"
                   >
@@ -4212,7 +4212,6 @@ export default function App() {
                       ['santoor', 'Santoor'],
                       ['shehnai', 'Shehnai'],
                       ['sarangi', 'Sarangi'],
-                      ['vocal', 'Vocal (Tanpura Voice)'],
                       ['percussion', 'Percussion']
                     ].map(([val, label]) => (
                       <option key={val} value={val}>
