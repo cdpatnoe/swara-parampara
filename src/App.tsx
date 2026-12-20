@@ -2258,6 +2258,62 @@ export default function App() {
   const [taalPlaying, setTaalPlaying] = useState(false);
   const [currentBeatIndex, setCurrentBeatIndex] = useState(-1);
   const [taalTempo, setTaalTempo] = useState(108);
+  const [selectedRagaName, setSelectedRagaName] = useState(INITIAL_MUSICIANS[0].signatureRaga.name);
+  const [selectedTaalName, setSelectedTaalName] = useState(INITIAL_MUSICIANS[0].signatureTaal.name);
+  const [studioTimbre, setStudioTimbre] = useState<string>(INITIAL_MUSICIANS[0].timbre);
+
+  const ragaCatalog = useMemo(() => {
+    const byName = new Map<
+      string,
+      { raga: Musician['signatureRaga']; defaultTimbre: string; artists: Musician[] }
+    >();
+    musicians.forEach((m) => {
+      const existing = byName.get(m.signatureRaga.name);
+      if (existing) {
+        existing.artists.push(m);
+      } else {
+        byName.set(m.signatureRaga.name, {
+          raga: m.signatureRaga,
+          defaultTimbre: m.timbre,
+          artists: [m]
+        });
+      }
+    });
+    return Array.from(byName.values()).sort((a, b) => a.raga.name.localeCompare(b.raga.name));
+  }, [musicians]);
+
+  const taalCatalog = useMemo(() => {
+    const byName = new Map<string, { taal: SignatureTaal; artists: Musician[] }>();
+    musicians.forEach((m) => {
+      const existing = byName.get(m.signatureTaal.name);
+      if (existing) {
+        existing.artists.push(m);
+      } else {
+        byName.set(m.signatureTaal.name, {
+          taal: m.signatureTaal,
+          artists: [m]
+        });
+      }
+    });
+    return Array.from(byName.values()).sort((a, b) =>
+      a.taal.bols.length !== b.taal.bols.length
+        ? a.taal.bols.length - b.taal.bols.length
+        : a.taal.name.localeCompare(b.taal.name)
+    );
+  }, [musicians]);
+
+  const activeRagaEntry = useMemo(
+    () => ragaCatalog.find((entry) => entry.raga.name === selectedRagaName) || ragaCatalog[0],
+    [ragaCatalog, selectedRagaName]
+  );
+
+  const activeTaalEntry = useMemo(
+    () => taalCatalog.find((entry) => entry.taal.name === selectedTaalName) || taalCatalog[0],
+    [taalCatalog, selectedTaalName]
+  );
+
+  const activeRaga = activeRagaEntry.raga;
+  const activeTaal = activeTaalEntry.taal;
 
   // Study Notes & Studied Tracker (persisted locally for offline travel)
   const [studyNotes, setStudyNotes] = useState<Record<string, string>>(() =>
@@ -2439,7 +2495,7 @@ export default function App() {
       return;
     }
 
-    const bols = selectedArtist.signatureTaal.bols;
+    const bols = activeTaal.bols;
     let beat = 0;
 
     const tick = () => {
@@ -2459,7 +2515,7 @@ export default function App() {
         taalIntervalRef.current = null;
       }
     };
-  }, [taalPlaying, taalTempo, selectedArtist.signatureTaal.bols]);
+  }, [taalPlaying, taalTempo, activeTaal.bols]);
 
   useEffect(() => {
     saveStoredJson(STORAGE_KEYS.notes, studyNotes);
@@ -2639,19 +2695,38 @@ export default function App() {
   };
 
   const ragaMeta = useMemo(() => {
-    const { aroha, avaroha, pakad } = selectedArtist.signatureRaga;
+    const { aroha, avaroha, pakad } = activeRaga;
     return {
       ...analyzeRagaPaths(aroha, avaroha),
       arohaOctaves: getPhraseOctaveMultipliers(aroha, 'aroha'),
       avarohaOctaves: getPhraseOctaveMultipliers(avaroha, 'avaroha'),
       pakadOctaves: getPhraseOctaveMultipliers(pakad, 'pakad')
     };
-  }, [selectedArtist]);
+  }, [activeRaga]);
 
-  const kriyaSteps = useMemo(
-    () => getTaalKriyaSteps(selectedArtist.signatureTaal),
-    [selectedArtist.signatureTaal]
-  );
+  const kriyaSteps = useMemo(() => getTaalKriyaSteps(activeTaal), [activeTaal]);
+
+  const handleOpenStudioForArtist = (artist: Musician) => {
+    clearArohaTimeouts();
+    stopTaalPlayback();
+    setSelectedRagaName(artist.signatureRaga.name);
+    setSelectedTaalName(artist.signatureTaal.name);
+    setStudioTimbre(artist.timbre);
+    setActiveMode('studio');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleOpenArtistDossier = (artistId: string) => {
+    setSelectedArtistId(artistId);
+    setDetailTab('overview');
+    setActiveMode('learn');
+    setIsMobileDossierOpen(true);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleToggleTanpura = () => {
     const running = audioEngine.toggleTanpura(SA_FREQ, 1.5);
@@ -2664,7 +2739,7 @@ export default function App() {
     }
     const step: ActiveSwarStep = { phase, index, swar };
     setActiveSwarStep(step);
-    audioEngine.playSwar(swar, selectedArtist.timbre, 1.35, octave);
+    audioEngine.playSwar(swar, studioTimbre, 1.35, octave);
     const tid = setTimeout(() => {
       setActiveSwarStep((prev) =>
         prev && prev.phase === phase && prev.index === index ? null : prev
@@ -2688,7 +2763,7 @@ export default function App() {
     steps.forEach((step, idx) => {
       const tid = setTimeout(() => {
         setActiveSwarStep({ phase: step.phase, index: step.index, swar: step.swar });
-        audioEngine.playSwar(step.swar, selectedArtist.timbre, noteDuration, step.octave);
+        audioEngine.playSwar(step.swar, studioTimbre, noteDuration, step.octave);
         if (idx === steps.length - 1) {
           const endTid = setTimeout(() => {
             setRagaPlaybackMode(null);
@@ -2702,7 +2777,7 @@ export default function App() {
   };
 
   const handlePlayRagaScale = () => {
-    const { aroha, avaroha } = selectedArtist.signatureRaga;
+    const { aroha, avaroha } = activeRaga;
     const stepMs = 520;
     const turnPauseMs = 260;
     const steps: { phase: RagaPhase; index: number; swar: string; octave: number; delayMs: number }[] = [
@@ -2725,7 +2800,7 @@ export default function App() {
   };
 
   const handlePlayArohaOnly = () => {
-    const { aroha } = selectedArtist.signatureRaga;
+    const { aroha } = activeRaga;
     const steps = aroha.map((swar, index) => ({
       phase: 'aroha' as const,
       index,
@@ -2737,7 +2812,7 @@ export default function App() {
   };
 
   const handlePlayAvarohaOnly = () => {
-    const { avaroha } = selectedArtist.signatureRaga;
+    const { avaroha } = activeRaga;
     const steps = avaroha.map((swar, index) => ({
       phase: 'avaroha' as const,
       index,
@@ -2749,7 +2824,7 @@ export default function App() {
   };
 
   const handlePlayPakad = () => {
-    const { pakad } = selectedArtist.signatureRaga;
+    const { pakad } = activeRaga;
     const steps = pakad.map((swar, index) => ({
       phase: 'pakad' as const,
       index,
@@ -2999,9 +3074,9 @@ export default function App() {
         {backupFeedback
           ? backupFeedback
           : activeSwarStep && ragaPlaybackMode
-            ? `Playing ${selectedArtist.signatureRaga.name} ${activeSwarStep.phase}: ${SWAR_NAMES[activeSwarStep.swar] || activeSwarStep.swar}`
+            ? `Playing ${activeRaga.name} ${activeSwarStep.phase}: ${SWAR_NAMES[activeSwarStep.swar] || activeSwarStep.swar}`
             : taalPlaying && currentBeatIndex >= 0
-              ? `Beat ${currentBeatIndex + 1} of ${selectedArtist.signatureTaal.bols.length}: ${selectedArtist.signatureTaal.bols[currentBeatIndex]} (${kriyaSteps[currentBeatIndex]?.label || ''})`
+              ? `Beat ${currentBeatIndex + 1} of ${activeTaal.bols.length}: ${activeTaal.bols[currentBeatIndex]} (${kriyaSteps[currentBeatIndex]?.label || ''})`
               : ''}
       </div>
 
@@ -3084,6 +3159,20 @@ export default function App() {
 
                 <button
                   type="button"
+                  onClick={() => setActiveMode('studio')}
+                  aria-current={activeMode === 'studio' ? 'page' : undefined}
+                  className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeMode === 'studio'
+                      ? 'bg-gradient-to-r from-[#FB7185] to-[#F59E0B] text-[#120C0A] shadow-[0_2px_14px_rgba(251,113,133,0.45)]'
+                      : 'text-[#E9D5FF] hover:text-white hover:bg-[#362742]'
+                  }`}
+                >
+                  <Music className="w-4 h-4" aria-hidden="true" />
+                  <span>2. Raga &amp; Taal Lab</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setActiveMode('lineage')}
                   aria-current={activeMode === 'lineage' ? 'page' : undefined}
                   className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
@@ -3093,7 +3182,7 @@ export default function App() {
                   }`}
                 >
                   <GitBranch className="w-4 h-4" aria-hidden="true" />
-                  <span>2. Parampara &amp; Gharanas</span>
+                  <span>3. Parampara &amp; Gharanas</span>
                 </button>
 
                 <button
@@ -3107,7 +3196,7 @@ export default function App() {
                   }`}
                 >
                   <Award className="w-4 h-4" aria-hidden="true" />
-                  <span>3. Riyaz Reflection</span>
+                  <span>4. Riyaz Reflection</span>
                 </button>
               </nav>
 
@@ -3477,7 +3566,7 @@ export default function App() {
                     {[
                       { id: 'overview', label: 'Biography & Artistry', icon: Feather },
                       { id: 'lineage', label: 'Parampara Lineage', icon: GitBranch },
-                      { id: 'studio', label: 'Raga & Taal Sound Lab', icon: Music }
+                      { id: 'studio', label: 'Curated Recitals', icon: Volume2 }
                     ].map((tab) => {
                       const Icon = tab.icon;
                       const active = detailTab === tab.id;
@@ -3694,7 +3783,8 @@ export default function App() {
                       </p>
                     </div>
                     <button
-                      onClick={() => setDetailTab('studio')}
+                      type="button"
+                      onClick={() => handleOpenStudioForArtist(selectedArtist)}
                       className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold shadow-md hover:brightness-110 transition shrink-0 cursor-pointer"
                     >
                       <Music className="w-4 h-4" />
@@ -3840,538 +3930,24 @@ export default function App() {
               )}
 
               {/* ============================================================
-                  TAB 3: INTERACTIVE RAGA & TAAL SOUND LAB
+                  TAB 3: CURATED RECITALS & GUIDED LISTENING
               ============================================================ */}
               {detailTab === 'studio' && (
                 <div className="p-6 sm:p-8 space-y-8">
-                  {/* 1. Swar-Mandal Interactive Raga Scale Explorer — Warm Terracotta & Saffron */}
-                  <div className="rounded-2xl border-2 border-[#F59E0B]/70 bg-[#2A1812] p-5 sm:p-6 space-y-5 relative overflow-hidden shadow-lg">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#FDBA74]">
-                            Signature Raga Swar-Mandal
-                          </span>
-                          {selectedArtist.signatureRaga.devanagari && (
-                            <span className="font-devanagari text-xs text-[#FDE68A]">
-                              ({selectedArtist.signatureRaga.devanagari})
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-[#FDF6EA]">
-                          {selectedArtist.signatureRaga.name}
-                        </h3>
-                        <p className="text-xs text-[#FDE68A]/90 mt-0.5">
-                          <strong className="text-[#FDE047]">Thaat:</strong> {selectedArtist.signatureRaga.thaat} •{' '}
-                          <strong className="text-[#FDE047]">Prahar (Time):</strong> {selectedArtist.signatureRaga.timeOfDay}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          onClick={handleToggleTanpura}
-                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                            tanpuraActive
-                              ? 'bg-[#BE123C] text-white border-[#FDE047]'
-                              : 'bg-[#3D2212] text-[#FEF3C7] border-[#F59E0B]/70 hover:bg-[#4F2D18]'
-                          }`}
-                        >
-                          <Disc className={`w-4 h-4 ${tanpuraActive ? 'animate-spin' : ''}`} />
-                          {tanpuraActive ? 'Stop Tanpura' : 'Tanpura Drone'}
-                        </button>
-
-                        <button
-                          onClick={handlePlayRagaScale}
-                          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-md cursor-pointer ${
-                            ragaPlaybackMode === 'full'
-                              ? 'bg-[#BE123C] text-white border border-[#FDE047]'
-                              : 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] hover:brightness-110'
-                          }`}
-                        >
-                          {ragaPlaybackMode === 'full' ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                          {ragaPlaybackMode === 'full' ? 'Stop Scale' : 'Play Aroha & Avaroha'}
-                        </button>
-                      </div>
+                  <div className="p-4 rounded-2xl bg-gradient-to-r from-[#2A1812] to-[#1A1A36] border border-[#F59E0B]/55 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-xs sm:text-sm text-[#FEF3C7]">
+                      <span className="font-bold text-[#FDE047]">Practice these recitals:</span> Open{" "}
+                      <strong>{selectedArtist.signatureRaga.name}</strong> &amp;{" "}
+                      <strong>{selectedArtist.signatureTaal.name}</strong> in the Raga &amp; Taal Lab.
                     </div>
-
-                    <p className="text-xs sm:text-sm text-[#FEF3C7] bg-[#1D120D] p-3.5 rounded-xl border border-[#F59E0B]/50">
-                      <strong className="text-[#FDE047]">Rasa &amp; Structure:</strong> {selectedArtist.signatureRaga.mood}.{' '}
-                      {selectedArtist.signatureRaga.notesExplanation}
-                    </p>
-
-                    {/* Dual-Path Legend & Live Direction Summary */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span className="text-xs font-semibold text-[#FDE68A] mr-1">
-                          Tap any Swar to pluck {selectedArtist.instrument}:
-                        </span>
-                        {ragaMeta.isAsymmetric ? (
-                          <>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#431F12] text-[#FEF08A] border border-[#F59E0B]/70 font-semibold">
-                              {ragaMeta.isVakra ? 'Vakra / Asymmetric Path' : 'Asymmetric Path'}
-                            </span>
-                            {ragaMeta.arohaOnly.length > 0 && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#7C2D12] text-orange-100 border border-[#FB923C]/80 font-semibold">
-                                ↑ Ascent only: {ragaMeta.arohaOnly.join(', ')}
-                              </span>
-                            )}
-                            {ragaMeta.avarohaOnly.length > 0 && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#115E59] text-teal-100 border border-[#2DD4BF]/80 font-semibold">
-                                ↓ Descent only: {ragaMeta.avarohaOnly.join(', ')}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#3A2112] text-[#FDE68A] border border-[#F59E0B]/55 font-medium">
-                            Symmetric Scale (Same swaras ↑ &amp; ↓)
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {activeSwarStep && ragaPlaybackMode && (
-                          <span
-                            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                              activeSwarStep.phase === 'avaroha'
-                                ? 'bg-[#115E59] text-teal-100 border-[#2DD4BF]'
-                                : 'bg-[#78350F] text-[#FEF08A] border-[#FBBF24]'
-                            }`}
-                          >
-                            {activeSwarStep.phase === 'aroha'
-                              ? 'Playing ↑ Aroha'
-                              : activeSwarStep.phase === 'avaroha'
-                                ? 'Playing ↓ Avaroha'
-                                : 'Playing ♪ Pakad'}
-                          </span>
-                        )}
-                        <span className="text-[11px] text-[#E5D3BD]">
-                          Lowercase = Komal • M = Tivra Ma
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* ROW 1: AROHA (ASCENDING PATH ↑) — Bright Kesar Saffron */}
-                    <div
-                      className={`rounded-2xl p-3.5 sm:p-4 border-2 transition-colors ${
-                        activeSwarStep?.phase === 'aroha'
-                          ? 'bg-[#4C240E] border-[#FDE047] shadow-[0_0_24px_rgba(249,115,22,0.3)]'
-                          : 'bg-[#3A1E0E] border-[#FB923C]/75'
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenStudioForArtist(selectedArtist)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold shadow-sm hover:brightness-110 transition shrink-0 cursor-pointer"
                     >
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#EA580C] border border-[#FEF08A]/80 text-white text-xs font-extrabold">
-                            ↑
-                          </span>
-                          <div>
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#FED7AA]">
-                              Aroha (Ascending)
-                            </span>
-                            <span className="text-[11px] text-[#FDE68A]/90 ml-2">
-                              {selectedArtist.signatureRaga.aroha.length} swaras
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={handlePlayArohaOnly}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            ragaPlaybackMode === 'aroha'
-                              ? 'bg-[#BE123C] text-white border-[#FDE047]'
-                              : 'bg-[#5C2C10] hover:bg-[#7C3B14] text-[#FEF3C7] border-[#FB923C]/80'
-                          }`}
-                        >
-                          {ragaPlaybackMode === 'aroha' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                          {ragaPlaybackMode === 'aroha' ? 'Stop ↑' : 'Play ↑'}
-                        </button>
-                      </div>
-
-                      <div className={`grid gap-2 ${getSwarGridClass(selectedArtist.signatureRaga.aroha.length)}`}>
-                        {selectedArtist.signatureRaga.aroha.map((swar, idx) => {
-                          const isLit = activeSwarStep?.phase === 'aroha' && activeSwarStep.index === idx;
-                          const isArohaOnly = ragaMeta.arohaOnlySet.has(swar);
-                          const octave = ragaMeta.arohaOctaves[idx] ?? 1;
-                          const isMandra = octave < 1;
-                          const isDense = selectedArtist.signatureRaga.aroha.length >= 9;
-                          return (
-                            <button
-                              key={`aroha-${swar}-${idx}`}
-                              type="button"
-                              onClick={() => handleTapSwar('aroha', idx, swar, octave)}
-                              className={`relative rounded-2xl border-2 text-center transition-all transform active:scale-95 cursor-pointer ${
-                                isDense ? 'py-2.5 px-1' : 'py-3 px-1.5'
-                              } ${
-                                isLit
-                                  ? 'bg-gradient-to-b from-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_22px_rgba(249,115,22,0.8)] scale-105 z-10'
-                                  : isArohaOnly
-                                    ? 'bg-[#5C290F] hover:bg-[#733312] text-white border-[#FDBA74]'
-                                    : 'bg-[#29150A] hover:bg-[#3A1E0E] text-[#FDF6EA] border-[#FB923C]/55'
-                              }`}
-                            >
-                              {(isArohaOnly || isMandra) && (
-                                <span
-                                  className={`block text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
-                                    isLit
-                                      ? 'text-[#78350F]'
-                                      : isArohaOnly
-                                        ? 'text-[#FDE047]'
-                                        : 'text-[#FED7AA]'
-                                  }`}
-                                >
-                                  {isArohaOnly ? '↑ only' : 'Mandra'}
-                                </span>
-                              )}
-                              <div
-                                className={`font-devanagari text-xs font-bold ${
-                                  isLit ? 'text-[#78350F]' : 'text-[#FDE047]'
-                                }`}
-                              >
-                                {SWAR_DEVANAGARI[swar] || ''}
-                              </div>
-                              <div className={`${isDense ? 'text-base' : 'text-lg'} font-extrabold leading-tight`}>
-                                {swar}
-                              </div>
-                              <div
-                                className={`text-[10px] truncate mt-0.5 ${
-                                  isLit ? 'text-[#120C0A] font-semibold' : 'text-[#FED7AA]'
-                                }`}
-                              >
-                                {isMandra ? `Lower ${swar}` : SWAR_NAMES[swar] || swar}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* ROW 2: AVAROHA (DESCENDING PATH ↓) — Bright Peacock Teal */}
-                    <div
-                      className={`rounded-2xl p-3.5 sm:p-4 border-2 transition-colors ${
-                        activeSwarStep?.phase === 'avaroha'
-                          ? 'bg-[#114240] border-[#5EEAD4] shadow-[0_0_24px_rgba(45,212,191,0.3)]'
-                          : 'bg-[#0F2E2D] border-[#2DD4BF]/75'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0D9488] border border-[#99F6E4]/80 text-white text-xs font-extrabold">
-                            ↓
-                          </span>
-                          <div>
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#99F6E4]">
-                              Avaroha (Descending)
-                            </span>
-                            <span className="text-[11px] text-[#CCFBF1]/90 ml-2">
-                              {selectedArtist.signatureRaga.avaroha.length} swaras
-                              {ragaMeta.isVakra ? ' • Vakra turns' : ''}
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={handlePlayAvarohaOnly}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            ragaPlaybackMode === 'avaroha'
-                              ? 'bg-[#0F766E] text-white border-[#99F6E4]'
-                              : 'bg-[#134E4A] hover:bg-[#115E59] text-teal-100 border-[#2DD4BF]/80'
-                          }`}
-                        >
-                          {ragaPlaybackMode === 'avaroha' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                          {ragaPlaybackMode === 'avaroha' ? 'Stop ↓' : 'Play ↓'}
-                        </button>
-                      </div>
-
-                      <div className={`grid gap-2 ${getSwarGridClass(selectedArtist.signatureRaga.avaroha.length)}`}>
-                        {selectedArtist.signatureRaga.avaroha.map((swar, idx) => {
-                          const isLit = activeSwarStep?.phase === 'avaroha' && activeSwarStep.index === idx;
-                          const isAvarohaOnly = ragaMeta.avarohaOnlySet.has(swar);
-                          const octave = ragaMeta.avarohaOctaves[idx] ?? 1;
-                          const isDense = selectedArtist.signatureRaga.avaroha.length >= 9;
-                          return (
-                            <button
-                              key={`avaroha-${swar}-${idx}`}
-                              type="button"
-                              onClick={() => handleTapSwar('avaroha', idx, swar, octave)}
-                              className={`relative rounded-2xl border-2 text-center transition-all transform active:scale-95 cursor-pointer ${
-                                isDense ? 'py-2.5 px-1' : 'py-3 px-1.5'
-                              } ${
-                                isLit
-                                  ? 'bg-gradient-to-b from-[#99F6E4] via-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_22px_rgba(45,212,191,0.75)] scale-105 z-10'
-                                  : isAvarohaOnly
-                                    ? 'bg-[#115E59] hover:bg-[#0F766E] text-white border-[#5EEAD4] shadow-[inset_0_0_12px_rgba(94,234,212,0.2)]'
-                                    : 'bg-[#092120] hover:bg-[#103332] text-[#ECFEFF] border-[#2DD4BF]/55'
-                              }`}
-                            >
-                              {isAvarohaOnly && (
-                                <span
-                                  className={`block text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
-                                    isLit ? 'text-[#042F2E]' : 'text-[#5EEAD4]'
-                                  }`}
-                                >
-                                  ↓ only
-                                </span>
-                              )}
-                              <div
-                                className={`font-devanagari text-xs font-bold ${
-                                  isLit
-                                    ? 'text-[#042F2E]'
-                                    : isAvarohaOnly
-                                      ? 'text-[#99F6E4]'
-                                      : 'text-[#5EEAD4]'
-                                }`}
-                              >
-                                {SWAR_DEVANAGARI[swar] || ''}
-                              </div>
-                              <div className={`${isDense ? 'text-base' : 'text-lg'} font-extrabold leading-tight`}>
-                                {swar}
-                              </div>
-                              <div
-                                className={`text-[10px] truncate mt-0.5 ${
-                                  isLit
-                                    ? 'text-[#120C0A] font-semibold'
-                                    : isAvarohaOnly
-                                      ? 'text-[#CCFBF1]'
-                                      : 'text-[#99F6E4]/90'
-                                }`}
-                              >
-                                {SWAR_NAMES[swar] || swar}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* ROW 3: PAKAD CATCHPHRASE (PLAYABLE PHRASE) */}
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="text-xs font-bold text-[#FDE047]">
-                        Pakad (Signature Phrase):
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handlePlayPakad}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
-                          ragaPlaybackMode === 'pakad'
-                            ? 'bg-[#BE123C] text-white border-[#FDE047]'
-                            : 'bg-[#45210C] hover:bg-[#F59E0B] text-[#FEF08A] hover:text-[#120C0A] border-[#FBBF24]/80'
-                        }`}
-                      >
-                        {ragaPlaybackMode === 'pakad' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                        {ragaPlaybackMode === 'pakad' ? 'Stop' : 'Play Pakad'}
-                      </button>
-                      {selectedArtist.signatureRaga.pakad.map((swar, i) => {
-                        const isLit = activeSwarStep?.phase === 'pakad' && activeSwarStep.index === i;
-                        const octave = ragaMeta.pakadOctaves[i] ?? 1;
-                        return (
-                          <button
-                            key={`pakad-${swar}-${i}`}
-                            type="button"
-                            onClick={() => handleTapSwar('pakad', i, swar, octave)}
-                            title={octave < 1 ? `${SWAR_NAMES[swar] || swar} (Mandra / Lower Octave)` : SWAR_NAMES[swar] || swar}
-                            className={`px-3 py-1 rounded-xl border-2 font-bold text-xs transition cursor-pointer ${
-                              isLit
-                                ? 'bg-gradient-to-b from-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_14px_rgba(249,115,22,0.75)] scale-110'
-                                : 'bg-[#3D2212] hover:bg-[#F97316] hover:text-[#120C0A] text-[#FEF3C7] border-[#F59E0B]/70'
-                            }`}
-                          >
-                            {octave < 1 ? `${swar}̣` : swar}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 2. Circular Taal Avartan Wheel + Tabla Bol Synthesizer — Deep Royal Indigo */}
-                  <div className="rounded-2xl border-2 border-[#818CF8]/75 bg-[#1A1A36] p-4 sm:p-6 shadow-lg">
-                    <div className="flex flex-col lg:flex-row items-center gap-6">
-                      {/* Left: Interactive Circular Wheel */}
-                      <div className="shrink-0 w-full lg:w-auto">
-                        <TaalAvartanWheel
-                          taal={selectedArtist.signatureTaal}
-                          kriyaSteps={kriyaSteps}
-                          currentBeatIndex={currentBeatIndex}
-                          onSelectBeat={(idx, bol) => {
-                            setCurrentBeatIndex(idx);
-                            audioEngine.playTablaBol(bol);
-                          }}
-                        />
-                      </div>
-
-                      {/* Right: Taal Controls & Legend */}
-                      <div className="flex-1 space-y-4 w-full min-w-0">
-                        <div>
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#5EEAD4]">
-                            Cyclical Rhythm (Taal Avartan)
-                          </span>
-                          <h3 className="font-editorial text-2xl font-bold text-white">
-                            {selectedArtist.signatureTaal.name}
-                          </h3>
-                          <p className="text-xs text-[#E0E7FF] mt-1 leading-relaxed">
-                            In Indian classical music, rhythm moves in a closed circle (<em>Avartan</em>) rather than a linear bar. Tap any beat around the wheel, follow the <strong>Kriya</strong> hand-counting guide below, or press Play.
-                          </p>
-                        </div>
-
-                        {/* Legend Badges */}
-                        <div className="flex flex-wrap gap-2 text-[11px]">
-                          <span className="px-2.5 py-1 rounded-lg bg-[#9F1239] border border-[#FDE047] text-white font-semibold">
-                            X = Sam (Beat 1 • Clap)
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-[#78350F] border border-[#FBBF24] text-[#FEF3C7] font-semibold">
-                            Tali = Clap Accent
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-[#0F4C4A] border border-[#2DD4BF] text-[#CCFBF1] font-semibold">
-                            0 = Khali (Palm-Up Wave)
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-[#272343] border border-[#A5B4FC] text-[#E0E7FF] font-semibold">
-                            · = Silent Finger Count
-                          </span>
-                        </div>
-
-                        {/* Interactive Kriya (Hand-Counting) Guide */}
-                        <div className="p-3.5 rounded-2xl bg-[#132638] border-2 border-[#38BDF8]/65 space-y-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#BAE6FD]">
-                              Kriya — How to Count on Your Hand
-                            </span>
-                            {currentBeatIndex >= 0 && kriyaSteps[currentBeatIndex] && (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F97316] text-[#120C0A] border border-[#FEF08A] text-[11px] font-extrabold">
-                                <span aria-hidden="true">{kriyaSteps[currentBeatIndex].emoji}</span>
-                                <span>
-                                  Beat {kriyaSteps[currentBeatIndex].beat}: {kriyaSteps[currentBeatIndex].label}
-                                </span>
-                              </span>
-                            )}
-                          </div>
-                          <KriyaHandAnimation
-                            pose={getKriyaPoseForStep(kriyaSteps, currentBeatIndex)}
-                            activeStep={
-                              currentBeatIndex >= 0 ? kriyaSteps[currentBeatIndex] ?? null : null
-                            }
-                            totalBeats={kriyaSteps.length}
-                            activeBol={
-                              currentBeatIndex >= 0
-                                ? selectedArtist.signatureTaal.bols[currentBeatIndex] ?? null
-                                : null
-                            }
-                            beatKey={currentBeatIndex}
-                          />
-                          <div
-                            role="group"
-                            aria-label={`Kriya hand-counting sequence for ${selectedArtist.signatureTaal.name}`}
-                            className="flex flex-wrap gap-1.5"
-                          >
-                            {kriyaSteps.map((step, idx) => {
-                              const bol = selectedArtist.signatureTaal.bols[idx];
-                              const isActive = currentBeatIndex === idx;
-                              let chipClass =
-                                'bg-[#1D2D44] border-[#818CF8]/55 text-[#E0E7FF] hover:border-[#FDE047]';
-                              if (isActive) {
-                                chipClass =
-                                  'bg-gradient-to-b from-[#FEF08A] to-[#F97316] border-white text-[#120C0A] font-extrabold shadow-[0_0_12px_rgba(249,115,22,0.65)] scale-105';
-                              } else if (step.isSam) {
-                                chipClass =
-                                  'bg-[#881337] border-[#FDE047]/80 text-white hover:border-white';
-                              } else if (step.isKhali) {
-                                chipClass =
-                                  'bg-[#0F4C4A] border-[#2DD4BF]/80 text-[#CCFBF1] hover:border-white';
-                              } else if (step.isTali) {
-                                chipClass =
-                                  'bg-[#78350F] border-[#FBBF24]/80 text-[#FEF3C7] hover:border-white';
-                              }
-                              return (
-                                <button
-                                  key={`kriya-${idx}`}
-                                  type="button"
-                                  aria-pressed={isActive}
-                                  aria-label={`Beat ${step.beat}, ${bol}: ${step.detail}`}
-                                  onClick={() => {
-                                    setCurrentBeatIndex(idx);
-                                    audioEngine.playTablaBol(bol);
-                                  }}
-                                  className={`inline-flex flex-col items-center px-2.5 py-1.5 rounded-xl border text-[10px] leading-tight transition active:scale-95 cursor-pointer min-w-[54px] ${chipClass}`}
-                                >
-                                  <span className="font-mono font-bold opacity-90">
-                                    {step.beat} · {bol}
-                                  </span>
-                                  <span className="font-bold mt-0.5 whitespace-nowrap">
-                                    <span aria-hidden="true" className="mr-0.5">
-                                      {step.emoji === '·' ? '' : step.emoji}
-                                    </span>
-                                    {step.gesture === 'count' ? 'Count' : step.label}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Interactive Bol Sound Guide — Royal Magenta-Plum */}
-                        <div className="p-3.5 rounded-2xl bg-[#2D1933] border-2 border-[#E879F9]/60 space-y-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#F5D0FE] block">
-                            Tap to Compare Distinct Bol Sounds
-                          </span>
-                          <div className="flex flex-wrap gap-2">
-                            {Array.from(new Set(selectedArtist.signatureTaal.bols)).map((bol) => {
-                              const desc = BOL_SOUND_GUIDE[bol] || 'Percussion stroke';
-                              return (
-                                <button
-                                  key={bol}
-                                  type="button"
-                                  onClick={() => audioEngine.playTablaBol(bol)}
-                                  aria-label={`Play ${bol} sound: ${desc}`}
-                                  className="inline-flex flex-col items-start px-3 py-2 rounded-xl bg-[#40234A] hover:bg-[#522D5E] border border-[#E879F9]/65 hover:border-[#FDE047] text-left transition active:scale-95 cursor-pointer"
-                                >
-                                  <span className="text-xs font-extrabold text-[#FEF08A] leading-tight">
-                                    {bol}
-                                  </span>
-                                  <span className="text-[10px] text-[#F5D0FE] leading-tight mt-0.5">
-                                    {desc}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Tempo & Play Controls — Brass Gold */}
-                        <div className="p-4 rounded-2xl bg-[#2E230E] border-2 border-[#FBBF24]/70 flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 text-xs text-[#FEF3C7]">
-                            <label htmlFor="taal-tempo-slider" className="font-semibold">
-                              Laya (Tempo):
-                            </label>
-                            <input
-                              id="taal-tempo-slider"
-                              type="range"
-                              min="65"
-                              max="180"
-                              value={taalTempo}
-                              aria-valuetext={`${taalTempo} beats per minute`}
-                              onChange={(e) => setTaalTempo(Number(e.target.value))}
-                              className="w-28 sm:w-24 accent-[#FBBF24] cursor-pointer"
-                            />
-                            <span className="font-mono font-bold text-[#FDE047] min-w-[54px]">
-                              {taalTempo} BPM
-                            </span>
-                          </div>
-
-                          <button
-                            type="button"
-                            aria-pressed={taalPlaying}
-                            onClick={toggleTaalPlayback}
-                            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-md cursor-pointer ${
-                              taalPlaying
-                                ? 'bg-[#BE123C] text-white border border-[#FDE047]'
-                                : 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A]'
-                            }`}
-                          >
-                            {taalPlaying ? <Pause className="w-4 h-4" aria-hidden="true" /> : <Play className="w-4 h-4" aria-hidden="true" />}
-                            {taalPlaying ? 'Stop Cycle' : 'Spin Taal Wheel'}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                      <Music className="w-3.5 h-3.5" aria-hidden="true" />
+                      Open in Raga &amp; Taal Lab
+                    </button>
                   </div>
 
                   {/* 3. Curated Iconic Performances & Guided Listening — Ruby Maroon */}
@@ -4454,8 +4030,687 @@ export default function App() {
         </main>
       )}
 
+
       {/* ====================================================================
-          MODE 2: PARAMPARA & GHARANAS ATLAS
+          MODE 2: INDEPENDENT RAGA & TAAL EXPLORER LAB
+      ==================================================================== */}
+      {activeMode === 'studio' && (
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-ui outline-none"
+        >
+          <div className="max-w-3xl space-y-2">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#FDBA74]">
+              Interactive Sound Studio
+            </span>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#FDF6EA]">
+              Raga &amp; Taal Explorers
+            </h2>
+            <p className="text-sm text-[#DFCBB5] leading-relaxed">
+              Explore melodic scales (<em>Aroha</em>, <em>Avaroha</em> &amp; <em>Pakad</em>) and rhythmic cycles (<em>Avartan</em> &amp; two-hand <em>Kriya</em>) independently of individual artists—mix any raga, instrument timbre, and taal cycle freely.
+            </p>
+          </div>
+
+          {/* Standalone Selectors Bar */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2xl bg-[#1C1626]/95 border-2 border-[#F59E0B]/45 p-4 sm:p-5 shadow-lg">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="studio-raga-select"
+                className="block text-[11px] font-bold uppercase tracking-wider text-[#FDBA74]"
+              >
+                Choose Raga ({ragaCatalog.length})
+              </label>
+              <select
+                id="studio-raga-select"
+                value={activeRaga.name}
+                onChange={(e) => {
+                  clearArohaTimeouts();
+                  setSelectedRagaName(e.target.value);
+                  const found = ragaCatalog.find((entry) => entry.raga.name === e.target.value);
+                  if (found) setStudioTimbre(found.defaultTimbre);
+                }}
+                className="w-full rounded-xl bg-[#2A1812] border border-[#F59E0B]/70 px-3 py-2.5 text-sm font-semibold text-[#FDF6EA] cursor-pointer"
+              >
+                {ragaCatalog.map((entry) => (
+                  <option key={entry.raga.name} value={entry.raga.name}>
+                    {entry.raga.name} — {entry.raga.thaat}
+                  </option>
+                ))}
+              </select>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[10px] text-[#E5D3BD]">Featured by:</span>
+                {activeRagaEntry.artists.slice(0, 3).map((artist) => (
+                  <button
+                    key={artist.id}
+                    type="button"
+                    onClick={() => handleOpenArtistDossier(artist.id)}
+                    className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112] hover:bg-[#5C2C10] text-[#FDE68A] border border-[#F59E0B]/55 transition cursor-pointer"
+                  >
+                    {artist.name}
+                  </button>
+                ))}
+                {activeRagaEntry.artists.length > 3 && (
+                  <span className="text-[10px] text-[#DFCBB5]">
+                    +{activeRagaEntry.artists.length - 3} more
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="studio-taal-select"
+                className="block text-[11px] font-bold uppercase tracking-wider text-[#5EEAD4]"
+              >
+                Choose Taal ({taalCatalog.length})
+              </label>
+              <select
+                id="studio-taal-select"
+                value={activeTaal.name}
+                onChange={(e) => {
+                  stopTaalPlayback();
+                  setSelectedTaalName(e.target.value);
+                }}
+                className="w-full rounded-xl bg-[#1A1A36] border border-[#818CF8]/75 px-3 py-2.5 text-sm font-semibold text-[#E0E7FF] cursor-pointer"
+              >
+                {taalCatalog.map((entry) => (
+                  <option key={entry.taal.name} value={entry.taal.name}>
+                    {entry.taal.name} ({entry.taal.bols.length} matras)
+                  </option>
+                ))}
+              </select>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[10px] text-[#C7D2FE]">Featured by:</span>
+                {activeTaalEntry.artists.slice(0, 3).map((artist) => (
+                  <button
+                    key={artist.id}
+                    type="button"
+                    onClick={() => handleOpenArtistDossier(artist.id)}
+                    className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343] hover:bg-[#37306B] text-[#E0E7FF] border border-[#818CF8]/60 transition cursor-pointer"
+                  >
+                    {artist.name}
+                  </button>
+                ))}
+                {activeTaalEntry.artists.length > 3 && (
+                  <span className="text-[10px] text-[#C7D2FE]">
+                    +{activeTaalEntry.artists.length - 3} more
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="studio-timbre-select"
+                className="block text-[11px] font-bold uppercase tracking-wider text-[#FDE047]"
+              >
+                Instrument Voice
+              </label>
+              <select
+                id="studio-timbre-select"
+                value={studioTimbre}
+                onChange={(e) => setStudioTimbre(e.target.value)}
+                className="w-full rounded-xl bg-[#2E230E] border border-[#FBBF24]/70 px-3 py-2.5 text-sm font-semibold text-[#FEF3C7] capitalize cursor-pointer"
+              >
+                {[
+                  ['sitar', 'Sitar'],
+                  ['sarod', 'Sarod'],
+                  ['bansuri', 'Bansuri Flute'],
+                  ['violin', 'Violin'],
+                  ['santoor', 'Santoor'],
+                  ['shehnai', 'Shehnai'],
+                  ['sarangi', 'Sarangi'],
+                  ['vocal', 'Vocal (Tanpura Voice)'],
+                  ['percussion', 'Percussion']
+                ].map(([val, label]) => (
+                  <option key={val} value={val}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[10px] text-[#FDE68A]/85 pt-1">
+                Play any raga scale with the timbre of your choice.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-8">
+          {/* 1. Swar-Mandal Interactive Raga Scale Explorer — Warm Terracotta & Saffron */}
+          <div className="rounded-2xl border-2 border-[#F59E0B]/70 bg-[#2A1812] p-5 sm:p-6 space-y-5 relative overflow-hidden shadow-lg">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#FDBA74]">
+                    Raga Swar-Mandal Explorer
+                  </span>
+                  {activeRaga.devanagari && (
+                    <span className="font-devanagari text-xs text-[#FDE68A]">
+                      ({activeRaga.devanagari})
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-[#FDF6EA]">
+                  {activeRaga.name}
+                </h3>
+                <p className="text-xs text-[#FDE68A]/90 mt-0.5">
+                  <strong className="text-[#FDE047]">Thaat:</strong> {activeRaga.thaat} •{' '}
+                  <strong className="text-[#FDE047]">Prahar (Time):</strong> {activeRaga.timeOfDay}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleToggleTanpura}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    tanpuraActive
+                      ? 'bg-[#BE123C] text-white border-[#FDE047]'
+                      : 'bg-[#3D2212] text-[#FEF3C7] border-[#F59E0B]/70 hover:bg-[#4F2D18]'
+                  }`}
+                >
+                  <Disc className={`w-4 h-4 ${tanpuraActive ? 'animate-spin' : ''}`} />
+                  {tanpuraActive ? 'Stop Tanpura' : 'Tanpura Drone'}
+                </button>
+
+                <button
+                  onClick={handlePlayRagaScale}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-md cursor-pointer ${
+                    ragaPlaybackMode === 'full'
+                      ? 'bg-[#BE123C] text-white border border-[#FDE047]'
+                      : 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] hover:brightness-110'
+                  }`}
+                >
+                  {ragaPlaybackMode === 'full' ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  {ragaPlaybackMode === 'full' ? 'Stop Scale' : 'Play Aroha & Avaroha'}
+                </button>
+              </div>
+            </div>
+
+            <p className="text-xs sm:text-sm text-[#FEF3C7] bg-[#1D120D] p-3.5 rounded-xl border border-[#F59E0B]/50">
+              <strong className="text-[#FDE047]">Rasa &amp; Structure:</strong> {activeRaga.mood}.{' '}
+              {activeRaga.notesExplanation}
+            </p>
+
+            {/* Dual-Path Legend & Live Direction Summary */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-xs font-semibold text-[#FDE68A] mr-1">
+                  Tap any Swar to pluck ({studioTimbre}):
+                </span>
+                {ragaMeta.isAsymmetric ? (
+                  <>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#431F12] text-[#FEF08A] border border-[#F59E0B]/70 font-semibold">
+                      {ragaMeta.isVakra ? 'Vakra / Asymmetric Path' : 'Asymmetric Path'}
+                    </span>
+                    {ragaMeta.arohaOnly.length > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#7C2D12] text-orange-100 border border-[#FB923C]/80 font-semibold">
+                        ↑ Ascent only: {ragaMeta.arohaOnly.join(', ')}
+                      </span>
+                    )}
+                    {ragaMeta.avarohaOnly.length > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#115E59] text-teal-100 border border-[#2DD4BF]/80 font-semibold">
+                        ↓ Descent only: {ragaMeta.avarohaOnly.join(', ')}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#3A2112] text-[#FDE68A] border border-[#F59E0B]/55 font-medium">
+                    Symmetric Scale (Same swaras ↑ &amp; ↓)
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {activeSwarStep && ragaPlaybackMode && (
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                      activeSwarStep.phase === 'avaroha'
+                        ? 'bg-[#115E59] text-teal-100 border-[#2DD4BF]'
+                        : 'bg-[#78350F] text-[#FEF08A] border-[#FBBF24]'
+                    }`}
+                  >
+                    {activeSwarStep.phase === 'aroha'
+                      ? 'Playing ↑ Aroha'
+                      : activeSwarStep.phase === 'avaroha'
+                        ? 'Playing ↓ Avaroha'
+                        : 'Playing ♪ Pakad'}
+                  </span>
+                )}
+                <span className="text-[11px] text-[#E5D3BD]">
+                  Lowercase = Komal • M = Tivra Ma
+                </span>
+              </div>
+            </div>
+
+            {/* ROW 1: AROHA (ASCENDING PATH ↑) — Bright Kesar Saffron */}
+            <div
+              className={`rounded-2xl p-3.5 sm:p-4 border-2 transition-colors ${
+                activeSwarStep?.phase === 'aroha'
+                  ? 'bg-[#4C240E] border-[#FDE047] shadow-[0_0_24px_rgba(249,115,22,0.3)]'
+                  : 'bg-[#3A1E0E] border-[#FB923C]/75'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#EA580C] border border-[#FEF08A]/80 text-white text-xs font-extrabold">
+                    ↑
+                  </span>
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#FED7AA]">
+                      Aroha (Ascending)
+                    </span>
+                    <span className="text-[11px] text-[#FDE68A]/90 ml-2">
+                      {activeRaga.aroha.length} swaras
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handlePlayArohaOnly}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                    ragaPlaybackMode === 'aroha'
+                      ? 'bg-[#BE123C] text-white border-[#FDE047]'
+                      : 'bg-[#5C2C10] hover:bg-[#7C3B14] text-[#FEF3C7] border-[#FB923C]/80'
+                  }`}
+                >
+                  {ragaPlaybackMode === 'aroha' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                  {ragaPlaybackMode === 'aroha' ? 'Stop ↑' : 'Play ↑'}
+                </button>
+              </div>
+
+              <div className={`grid gap-2 ${getSwarGridClass(activeRaga.aroha.length)}`}>
+                {activeRaga.aroha.map((swar, idx) => {
+                  const isLit = activeSwarStep?.phase === 'aroha' && activeSwarStep.index === idx;
+                  const isArohaOnly = ragaMeta.arohaOnlySet.has(swar);
+                  const octave = ragaMeta.arohaOctaves[idx] ?? 1;
+                  const isMandra = octave < 1;
+                  const isDense = activeRaga.aroha.length >= 9;
+                  return (
+                    <button
+                      key={`aroha-${swar}-${idx}`}
+                      type="button"
+                      onClick={() => handleTapSwar('aroha', idx, swar, octave)}
+                      className={`relative rounded-2xl border-2 text-center transition-all transform active:scale-95 cursor-pointer ${
+                        isDense ? 'py-2.5 px-1' : 'py-3 px-1.5'
+                      } ${
+                        isLit
+                          ? 'bg-gradient-to-b from-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_22px_rgba(249,115,22,0.8)] scale-105 z-10'
+                          : isArohaOnly
+                            ? 'bg-[#5C290F] hover:bg-[#733312] text-white border-[#FDBA74]'
+                            : 'bg-[#29150A] hover:bg-[#3A1E0E] text-[#FDF6EA] border-[#FB923C]/55'
+                      }`}
+                    >
+                      {(isArohaOnly || isMandra) && (
+                        <span
+                          className={`block text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
+                            isLit
+                              ? 'text-[#78350F]'
+                              : isArohaOnly
+                                ? 'text-[#FDE047]'
+                                : 'text-[#FED7AA]'
+                          }`}
+                        >
+                          {isArohaOnly ? '↑ only' : 'Mandra'}
+                        </span>
+                      )}
+                      <div
+                        className={`font-devanagari text-xs font-bold ${
+                          isLit ? 'text-[#78350F]' : 'text-[#FDE047]'
+                        }`}
+                      >
+                        {SWAR_DEVANAGARI[swar] || ''}
+                      </div>
+                      <div className={`${isDense ? 'text-base' : 'text-lg'} font-extrabold leading-tight`}>
+                        {swar}
+                      </div>
+                      <div
+                        className={`text-[10px] truncate mt-0.5 ${
+                          isLit ? 'text-[#120C0A] font-semibold' : 'text-[#FED7AA]'
+                        }`}
+                      >
+                        {isMandra ? `Lower ${swar}` : SWAR_NAMES[swar] || swar}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ROW 2: AVAROHA (DESCENDING PATH ↓) — Bright Peacock Teal */}
+            <div
+              className={`rounded-2xl p-3.5 sm:p-4 border-2 transition-colors ${
+                activeSwarStep?.phase === 'avaroha'
+                  ? 'bg-[#114240] border-[#5EEAD4] shadow-[0_0_24px_rgba(45,212,191,0.3)]'
+                  : 'bg-[#0F2E2D] border-[#2DD4BF]/75'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0D9488] border border-[#99F6E4]/80 text-white text-xs font-extrabold">
+                    ↓
+                  </span>
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#99F6E4]">
+                      Avaroha (Descending)
+                    </span>
+                    <span className="text-[11px] text-[#CCFBF1]/90 ml-2">
+                      {activeRaga.avaroha.length} swaras
+                      {ragaMeta.isVakra ? ' • Vakra turns' : ''}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handlePlayAvarohaOnly}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                    ragaPlaybackMode === 'avaroha'
+                      ? 'bg-[#0F766E] text-white border-[#99F6E4]'
+                      : 'bg-[#134E4A] hover:bg-[#115E59] text-teal-100 border-[#2DD4BF]/80'
+                  }`}
+                >
+                  {ragaPlaybackMode === 'avaroha' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                  {ragaPlaybackMode === 'avaroha' ? 'Stop ↓' : 'Play ↓'}
+                </button>
+              </div>
+
+              <div className={`grid gap-2 ${getSwarGridClass(activeRaga.avaroha.length)}`}>
+                {activeRaga.avaroha.map((swar, idx) => {
+                  const isLit = activeSwarStep?.phase === 'avaroha' && activeSwarStep.index === idx;
+                  const isAvarohaOnly = ragaMeta.avarohaOnlySet.has(swar);
+                  const octave = ragaMeta.avarohaOctaves[idx] ?? 1;
+                  const isDense = activeRaga.avaroha.length >= 9;
+                  return (
+                    <button
+                      key={`avaroha-${swar}-${idx}`}
+                      type="button"
+                      onClick={() => handleTapSwar('avaroha', idx, swar, octave)}
+                      className={`relative rounded-2xl border-2 text-center transition-all transform active:scale-95 cursor-pointer ${
+                        isDense ? 'py-2.5 px-1' : 'py-3 px-1.5'
+                      } ${
+                        isLit
+                          ? 'bg-gradient-to-b from-[#99F6E4] via-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_22px_rgba(45,212,191,0.75)] scale-105 z-10'
+                          : isAvarohaOnly
+                            ? 'bg-[#115E59] hover:bg-[#0F766E] text-white border-[#5EEAD4] shadow-[inset_0_0_12px_rgba(94,234,212,0.2)]'
+                            : 'bg-[#092120] hover:bg-[#103332] text-[#ECFEFF] border-[#2DD4BF]/55'
+                      }`}
+                    >
+                      {isAvarohaOnly && (
+                        <span
+                          className={`block text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
+                            isLit ? 'text-[#042F2E]' : 'text-[#5EEAD4]'
+                          }`}
+                        >
+                          ↓ only
+                        </span>
+                      )}
+                      <div
+                        className={`font-devanagari text-xs font-bold ${
+                          isLit
+                            ? 'text-[#042F2E]'
+                            : isAvarohaOnly
+                              ? 'text-[#99F6E4]'
+                              : 'text-[#5EEAD4]'
+                        }`}
+                      >
+                        {SWAR_DEVANAGARI[swar] || ''}
+                      </div>
+                      <div className={`${isDense ? 'text-base' : 'text-lg'} font-extrabold leading-tight`}>
+                        {swar}
+                      </div>
+                      <div
+                        className={`text-[10px] truncate mt-0.5 ${
+                          isLit
+                            ? 'text-[#120C0A] font-semibold'
+                            : isAvarohaOnly
+                              ? 'text-[#CCFBF1]'
+                              : 'text-[#99F6E4]/90'
+                        }`}
+                      >
+                        {SWAR_NAMES[swar] || swar}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ROW 3: PAKAD CATCHPHRASE (PLAYABLE PHRASE) */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-bold text-[#FDE047]">
+                Pakad (Signature Phrase):
+              </span>
+              <button
+                type="button"
+                onClick={handlePlayPakad}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                  ragaPlaybackMode === 'pakad'
+                    ? 'bg-[#BE123C] text-white border-[#FDE047]'
+                    : 'bg-[#45210C] hover:bg-[#F59E0B] text-[#FEF08A] hover:text-[#120C0A] border-[#FBBF24]/80'
+                }`}
+              >
+                {ragaPlaybackMode === 'pakad' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                {ragaPlaybackMode === 'pakad' ? 'Stop' : 'Play Pakad'}
+              </button>
+              {activeRaga.pakad.map((swar, i) => {
+                const isLit = activeSwarStep?.phase === 'pakad' && activeSwarStep.index === i;
+                const octave = ragaMeta.pakadOctaves[i] ?? 1;
+                return (
+                  <button
+                    key={`pakad-${swar}-${i}`}
+                    type="button"
+                    onClick={() => handleTapSwar('pakad', i, swar, octave)}
+                    title={octave < 1 ? `${SWAR_NAMES[swar] || swar} (Mandra / Lower Octave)` : SWAR_NAMES[swar] || swar}
+                    className={`px-3 py-1 rounded-xl border-2 font-bold text-xs transition cursor-pointer ${
+                      isLit
+                        ? 'bg-gradient-to-b from-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_14px_rgba(249,115,22,0.75)] scale-110'
+                        : 'bg-[#3D2212] hover:bg-[#F97316] hover:text-[#120C0A] text-[#FEF3C7] border-[#F59E0B]/70'
+                    }`}
+                  >
+                    {octave < 1 ? `${swar}̣` : swar}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 2. Circular Taal Avartan Wheel + Tabla Bol Synthesizer — Deep Royal Indigo */}
+          <div className="rounded-2xl border-2 border-[#818CF8]/75 bg-[#1A1A36] p-4 sm:p-6 shadow-lg">
+            <div className="flex flex-col lg:flex-row items-center gap-6">
+              {/* Left: Interactive Circular Wheel */}
+              <div className="shrink-0 w-full lg:w-auto">
+                <TaalAvartanWheel
+                  taal={activeTaal}
+                  kriyaSteps={kriyaSteps}
+                  currentBeatIndex={currentBeatIndex}
+                  onSelectBeat={(idx, bol) => {
+                    setCurrentBeatIndex(idx);
+                    audioEngine.playTablaBol(bol);
+                  }}
+                />
+              </div>
+
+              {/* Right: Taal Controls & Legend */}
+              <div className="flex-1 space-y-4 w-full min-w-0">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#5EEAD4]">
+                    Cyclical Rhythm (Taal Avartan)
+                  </span>
+                  <h3 className="font-editorial text-2xl font-bold text-white">
+                    {activeTaal.name}
+                  </h3>
+                  <p className="text-xs text-[#E0E7FF] mt-1 leading-relaxed">
+                    In Indian classical music, rhythm moves in a closed circle (<em>Avartan</em>) rather than a linear bar. Tap any beat around the wheel, follow the <strong>Kriya</strong> hand-counting guide below, or press Play.
+                  </p>
+                </div>
+
+                {/* Legend Badges */}
+                <div className="flex flex-wrap gap-2 text-[11px]">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#9F1239] border border-[#FDE047] text-white font-semibold">
+                    X = Sam (Beat 1 • Clap)
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-[#78350F] border border-[#FBBF24] text-[#FEF3C7] font-semibold">
+                    Tali = Clap Accent
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-[#0F4C4A] border border-[#2DD4BF] text-[#CCFBF1] font-semibold">
+                    0 = Khali (Palm-Up Wave)
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-[#272343] border border-[#A5B4FC] text-[#E0E7FF] font-semibold">
+                    · = Silent Finger Count
+                  </span>
+                </div>
+
+                {/* Interactive Kriya (Hand-Counting) Guide */}
+                <div className="p-3.5 rounded-2xl bg-[#132638] border-2 border-[#38BDF8]/65 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#BAE6FD]">
+                      Kriya — How to Count on Your Hand
+                    </span>
+                    {currentBeatIndex >= 0 && kriyaSteps[currentBeatIndex] && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F97316] text-[#120C0A] border border-[#FEF08A] text-[11px] font-extrabold">
+                        <span aria-hidden="true">{kriyaSteps[currentBeatIndex].emoji}</span>
+                        <span>
+                          Beat {kriyaSteps[currentBeatIndex].beat}: {kriyaSteps[currentBeatIndex].label}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                  <KriyaHandAnimation
+                    pose={getKriyaPoseForStep(kriyaSteps, currentBeatIndex)}
+                    activeStep={
+                      currentBeatIndex >= 0 ? kriyaSteps[currentBeatIndex] ?? null : null
+                    }
+                    totalBeats={kriyaSteps.length}
+                    activeBol={
+                      currentBeatIndex >= 0
+                        ? activeTaal.bols[currentBeatIndex] ?? null
+                        : null
+                    }
+                    beatKey={currentBeatIndex}
+                  />
+                  <div
+                    role="group"
+                    aria-label={`Kriya hand-counting sequence for ${activeTaal.name}`}
+                    className="flex flex-wrap gap-1.5"
+                  >
+                    {kriyaSteps.map((step, idx) => {
+                      const bol = activeTaal.bols[idx];
+                      const isActive = currentBeatIndex === idx;
+                      let chipClass =
+                        'bg-[#1D2D44] border-[#818CF8]/55 text-[#E0E7FF] hover:border-[#FDE047]';
+                      if (isActive) {
+                        chipClass =
+                          'bg-gradient-to-b from-[#FEF08A] to-[#F97316] border-white text-[#120C0A] font-extrabold shadow-[0_0_12px_rgba(249,115,22,0.65)] scale-105';
+                      } else if (step.isSam) {
+                        chipClass =
+                          'bg-[#881337] border-[#FDE047]/80 text-white hover:border-white';
+                      } else if (step.isKhali) {
+                        chipClass =
+                          'bg-[#0F4C4A] border-[#2DD4BF]/80 text-[#CCFBF1] hover:border-white';
+                      } else if (step.isTali) {
+                        chipClass =
+                          'bg-[#78350F] border-[#FBBF24]/80 text-[#FEF3C7] hover:border-white';
+                      }
+                      return (
+                        <button
+                          key={`kriya-${idx}`}
+                          type="button"
+                          aria-pressed={isActive}
+                          aria-label={`Beat ${step.beat}, ${bol}: ${step.detail}`}
+                          onClick={() => {
+                            setCurrentBeatIndex(idx);
+                            audioEngine.playTablaBol(bol);
+                          }}
+                          className={`inline-flex flex-col items-center px-2.5 py-1.5 rounded-xl border text-[10px] leading-tight transition active:scale-95 cursor-pointer min-w-[54px] ${chipClass}`}
+                        >
+                          <span className="font-mono font-bold opacity-90">
+                            {step.beat} · {bol}
+                          </span>
+                          <span className="font-bold mt-0.5 whitespace-nowrap">
+                            <span aria-hidden="true" className="mr-0.5">
+                              {step.emoji === '·' ? '' : step.emoji}
+                            </span>
+                            {step.gesture === 'count' ? 'Count' : step.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Interactive Bol Sound Guide — Royal Magenta-Plum */}
+                <div className="p-3.5 rounded-2xl bg-[#2D1933] border-2 border-[#E879F9]/60 space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#F5D0FE] block">
+                    Tap to Compare Distinct Bol Sounds
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {Array.from(new Set(activeTaal.bols)).map((bol) => {
+                      const desc = BOL_SOUND_GUIDE[bol] || 'Percussion stroke';
+                      return (
+                        <button
+                          key={bol}
+                          type="button"
+                          onClick={() => audioEngine.playTablaBol(bol)}
+                          aria-label={`Play ${bol} sound: ${desc}`}
+                          className="inline-flex flex-col items-start px-3 py-2 rounded-xl bg-[#40234A] hover:bg-[#522D5E] border border-[#E879F9]/65 hover:border-[#FDE047] text-left transition active:scale-95 cursor-pointer"
+                        >
+                          <span className="text-xs font-extrabold text-[#FEF08A] leading-tight">
+                            {bol}
+                          </span>
+                          <span className="text-[10px] text-[#F5D0FE] leading-tight mt-0.5">
+                            {desc}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Tempo & Play Controls — Brass Gold */}
+                <div className="p-4 rounded-2xl bg-[#2E230E] border-2 border-[#FBBF24]/70 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-xs text-[#FEF3C7]">
+                    <label htmlFor="taal-tempo-slider" className="font-semibold">
+                      Laya (Tempo):
+                    </label>
+                    <input
+                      id="taal-tempo-slider"
+                      type="range"
+                      min="65"
+                      max="180"
+                      value={taalTempo}
+                      aria-valuetext={`${taalTempo} beats per minute`}
+                      onChange={(e) => setTaalTempo(Number(e.target.value))}
+                      className="w-28 sm:w-24 accent-[#FBBF24] cursor-pointer"
+                    />
+                    <span className="font-mono font-bold text-[#FDE047] min-w-[54px]">
+                      {taalTempo} BPM
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={taalPlaying}
+                    onClick={toggleTaalPlayback}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-md cursor-pointer ${
+                      taalPlaying
+                        ? 'bg-[#BE123C] text-white border border-[#FDE047]'
+                        : 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A]'
+                    }`}
+                  >
+                    {taalPlaying ? <Pause className="w-4 h-4" aria-hidden="true" /> : <Play className="w-4 h-4" aria-hidden="true" />}
+                    {taalPlaying ? 'Stop Cycle' : 'Spin Taal Wheel'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+        </main>
+      )}
+
+      {/* ====================================================================
+          MODE 3: PARAMPARA & GHARANAS ATLAS
       ==================================================================== */}
       {activeMode === 'lineage' && (
         <main
@@ -4577,7 +4832,7 @@ export default function App() {
       )}
 
       {/* ====================================================================
-          MODE 3: RIYAZ REFLECTION (CALM, OPTIONAL PRACTICE)
+          MODE 4: RIYAZ REFLECTION (CALM, OPTIONAL PRACTICE)
       ==================================================================== */}
       {activeMode === 'practice' && (
         <main
