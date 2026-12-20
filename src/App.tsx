@@ -35,7 +35,7 @@ import {
   PRACTICE_QUESTIONS
 } from './data/musicians';
 import type { Musician, SignatureTaal } from './data/musicians';
-import { CLASSIC_RAGAS, CLASSIC_TAALS } from './data/catalog';
+import { CLASSIC_RAGAS, CLASSIC_TAALS, getRagaPerformancePicks } from './data/catalog';
 
 // ============================================================================
 // 1. MUSICAL THEORY & WEB AUDIO SYNTHESIS ENGINE (TANPURA, RAGA SWARS, TAAL)
@@ -4562,6 +4562,100 @@ export default function App() {
                   </button>
                 );
               })}
+            </div>
+            {/* ROW 4: CLASSIC VOCAL & BANSURI PERFORMANCES ON YOUTUBE MUSIC */}
+            <div className="pt-4 border-t border-[#F59E0B]/35 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-editorial text-xl font-bold text-[#FFE4E6] flex items-center gap-2">
+                  <Volume2 className="w-4 h-4 text-[#FB7185]" aria-hidden="true" />
+                  Classic Performances — Voice &amp; Bansuri
+                </h4>
+                {!isOnline && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-amber-900/80 text-amber-100 border border-amber-400/70 font-medium">
+                    <WifiOff className="w-3 h-3" aria-hidden="true" />
+                    Offline — copy query for later
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {getRagaPerformancePicks(activeRaga.name).map((pick) => {
+                  const isVocal = pick.medium === 'Vocal';
+                  const ytMusicUrl = `https://music.youtube.com/search?q=${encodeURIComponent(
+                    pick.searchQuery
+                  )}`;
+                  return (
+                    <div
+                      key={`${activeRaga.name}-${pick.medium}`}
+                      className={`p-4 rounded-2xl border-2 flex flex-col justify-between gap-3 shadow-md transition ${
+                        isVocal
+                          ? 'bg-[#311621] border-[#FB7185]/60 hover:border-[#FDE047]'
+                          : 'bg-[#0F2E2D] border-[#2DD4BF]/60 hover:border-[#FDE047]'
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                              isVocal
+                                ? 'bg-[#4C1D30] text-[#FFE4E6] border-[#FDA4AF]/60'
+                                : 'bg-[#115E59] text-[#CCFBF1] border-[#5EEAD4]/60'
+                            }`}
+                          >
+                            {isVocal ? 'Voice' : 'Bansuri'}
+                          </span>
+                          <span className="text-xs sm:text-sm font-bold text-white">
+                            {pick.artist}
+                          </span>
+                        </div>
+                        <p
+                          className={`text-xs leading-relaxed ${
+                            isVocal ? 'text-[#FFE4E6]/90' : 'text-[#CCFBF1]/90'
+                          }`}
+                        >
+                          {pick.focus}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {!isOnline && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopySearchQuery(pick.searchQuery)}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#1C1626] hover:bg-[#2C223B] text-[#FEF3C7] border border-[#F59E0B]/55 text-xs font-semibold transition cursor-pointer"
+                            title="Copy search query for later when back online"
+                          >
+                            {copiedQuery === pick.searchQuery ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                Copy Query
+                              </>
+                            )}
+                          </button>
+                        )}
+                        <a
+                          href={ytMusicUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm shrink-0 ${
+                            isOnline
+                              ? 'bg-[#BE123C] hover:bg-[#9F1239] text-white border border-[#FDA4AF]/60'
+                              : 'bg-[#42202E] text-[#FFE4E6] border border-[#FDA4AF]/50 hover:text-white'
+                          }`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                          {isOnline ? 'YouTube Music' : 'YouTube Music (Online)'}
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
             </div>

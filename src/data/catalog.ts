@@ -462,3 +462,402 @@ export const CLASSIC_TAALS: SignatureTaal[] = [
     ]
   }
 ];
+
+export interface RagaPerformancePick {
+  medium: 'Vocal' | 'Bansuri';
+  artist: string;
+  focus: string;
+  searchQuery: string;
+}
+
+const RAGA_PERFORMANCE_PICKS: Record<string, [RagaPerformancePick, RagaPerformancePick]> = {
+  'Raga Yaman': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Bhimsen Joshi',
+      focus: 'Majestic evening khayal unfolding Tivra Ma and shimmering Ni-Re-Ga glides.',
+      searchQuery: 'Bhimsen Joshi Raag Yaman vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Luminous dusk alap exploring serenity and effortless breath phrasing.',
+      searchQuery: 'Hariprasad Chaurasia Raag Yaman bansuri'
+    }
+  ],
+  'Raga Yaman Kalyan': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Rashid Khan',
+      focus: 'Lush velvet phrasing balancing Tivra Ma with tender touches of Shuddha Ma.',
+      searchQuery: 'Rashid Khan Raag Yaman Kalyan vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Warm, spacious twilight recital highlighting gentle kalyan ornamentations.',
+      searchQuery: 'Hariprasad Chaurasia Raag Yaman Kalyan bansuri'
+    }
+  ],
+  'Raga Bhairav': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Jasraj',
+      focus: 'Devotional dawn gravity with slow oscillations on Komal Re and Komal Dha.',
+      searchQuery: 'Pandit Jasraj Raag Bhairav vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Pannalal Ghosh',
+      focus: 'Pioneering deep-toned bass bansuri rendition steeped in morning stillness.',
+      searchQuery: 'Pannalal Ghosh Raag Bhairav bansuri'
+    }
+  ],
+  'Raga Ahir Bhairav': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Kumar Gandharva',
+      focus: 'Radiant, soulful dawn phrasing balancing Komal Re with Shuddha Dha.',
+      searchQuery: 'Kumar Gandharva Raag Ahir Bhairav vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Beloved lyrical flute classic evoking golden morning light.',
+      searchQuery: 'Hariprasad Chaurasia Raag Ahir Bhairav bansuri'
+    }
+  ],
+  'Raga Bhairavi': [
+    {
+      medium: 'Vocal',
+      artist: 'Begum Akhtar / Pt. Bhimsen Joshi',
+      focus: 'Deeply emotive finale blending classical pathos and tender thumri grace.',
+      searchQuery: 'Bhimsen Joshi Raag Bhairavi vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Intimate closing-concert flute improvisation touching all twelve tones.',
+      searchQuery: 'Hariprasad Chaurasia Raag Bhairavi bansuri'
+    }
+  ],
+  'Raga Bageshri': [
+    {
+      medium: 'Vocal',
+      artist: 'Smt. Kishori Amonkar',
+      focus: 'Haunting late-night yearning woven around Komal Ga and Shuddha Dha.',
+      searchQuery: 'Kishori Amonkar Raag Bageshri vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Velvety nocturnal bansuri phrasing with delicate pauses on Ma.',
+      searchQuery: 'Hariprasad Chaurasia Raag Bageshri bansuri'
+    }
+  ],
+  'Raga Bhimpalasi': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Amir Khan',
+      focus: 'Unfathomably calm afternoon meditation with expansive lower-octave breadth.',
+      searchQuery: 'Amir Khan Raag Bhimpalasi vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Warm late-afternoon classic featuring graceful leaps from Sa to Komal Ga.',
+      searchQuery: 'Hariprasad Chaurasia Raag Bhimpalasi bansuri'
+    }
+  ],
+  'Raga Bhupali': [
+    {
+      medium: 'Vocal',
+      artist: 'Smt. Kishori Amonkar',
+      focus: 'Pure luminous pentatonic elegance rooted in devotional calm.',
+      searchQuery: 'Kishori Amonkar Raag Bhupali vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Crystalline evening melody showcasing open-string clarity on bamboo flute.',
+      searchQuery: 'Hariprasad Chaurasia Raag Bhupali bansuri'
+    }
+  ],
+  'Raga Darbari Kanada': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Amir Khan',
+      focus: 'Slow, regal midnight majesty featuring iconic oscillations on Komal Ga.',
+      searchQuery: 'Amir Khan Raag Darbari Kanada vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Deep meditative midnight alap honoring Tansen’s grandest creation.',
+      searchQuery: 'Hariprasad Chaurasia Raag Darbari Kanada bansuri'
+    }
+  ],
+  'Raga Malkauns': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Amir Khan',
+      focus: 'Hypnotic late-night pentatonic gravity centered on deep Shuddha Ma.',
+      searchQuery: 'Amir Khan Raag Malkauns vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Rich bass-register stillness unfolding across vast nocturnal silence.',
+      searchQuery: 'Hariprasad Chaurasia Raag Malkauns bansuri'
+    }
+  ],
+  'Raga Marwa': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Amir Khan',
+      focus: 'Stark, unforgettable twilight solitude resolving tension around Komal Re.',
+      searchQuery: 'Amir Khan Raag Marwa vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Pannalal Ghosh',
+      focus: 'Poignant dusk performance balancing dramatic austerity and breath control.',
+      searchQuery: 'Pannalal Ghosh Raag Marwa bansuri'
+    }
+  ],
+  'Raga Miyan ki Todi': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Bhimsen Joshi',
+      focus: 'Intense, soaring morning pathos highlighting Komal Re, Ga, Dha, and Tivra Ma.',
+      searchQuery: 'Bhimsen Joshi Raag Miyan ki Todi vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Expressive meend glides capturing the tender ache of late morning.',
+      searchQuery: 'Hariprasad Chaurasia Raag Miyan ki Todi bansuri'
+    }
+  ],
+  'Raga Miyan ki Malhar': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Bhimsen Joshi',
+      focus: 'Thunderous monsoon grandeur driven by oscillating Komal Ga phrasing.',
+      searchQuery: 'Bhimsen Joshi Raag Miyan ki Malhar vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Sweeping rain-soaked flute recital contrasting storm and stillness.',
+      searchQuery: 'Hariprasad Chaurasia Raag Miyan ki Malhar bansuri'
+    }
+  ],
+  'Raga Desh': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Bhimsen Joshi',
+      focus: 'Joyful monsoon warmth mixing playful Shuddha and Komal Ni phrases.',
+      searchQuery: 'Bhimsen Joshi Raag Desh vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Breezy, folk-inflected flute classic bursting with seasonal charm.',
+      searchQuery: 'Hariprasad Chaurasia Raag Desh bansuri'
+    }
+  ],
+  'Raga Durga': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Bhimsen Joshi',
+      focus: 'Crisp, resolute pentatonic architecture with fearless vocal clarity.',
+      searchQuery: 'Bhimsen Joshi Raag Durga vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Pure, meditative five-note stillness on bamboo flute.',
+      searchQuery: 'Hariprasad Chaurasia Raag Durga bansuri'
+    }
+  ],
+  'Raga Hamsadhwani': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Amir Khan',
+      focus: 'Bright, jubilant pentatonic brilliance with effortless rhythmic sargam.',
+      searchQuery: 'Amir Khan Raag Hamsadhwani vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Sparkling concert-opener full of uplifting momentum.',
+      searchQuery: 'Hariprasad Chaurasia Raag Hamsadhwani bansuri'
+    }
+  ],
+  'Raga Hansadhwani': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Amir Khan',
+      focus: 'Bright, jubilant pentatonic brilliance with effortless rhythmic sargam.',
+      searchQuery: 'Amir Khan Raag Hansadhwani vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Sparkling concert-opener full of uplifting momentum.',
+      searchQuery: 'Hariprasad Chaurasia Raag Hansadhwani bansuri'
+    }
+  ],
+  'Raga Jog': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Jasraj',
+      focus: 'Magnetic late-night interplay between bright Shuddha Ga and tender Komal Ga.',
+      searchQuery: 'Pandit Jasraj Raag Jog vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Soulful, blues-tinged bamboo flute rendition filled with dramatic tension.',
+      searchQuery: 'Hariprasad Chaurasia Raag Jog bansuri'
+    }
+  ],
+  'Raga Bihag': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Rashid Khan',
+      focus: 'Silky romantic khayal showcasing Bihag’s fleeting Tivra Ma sigh.',
+      searchQuery: 'Rashid Khan Raag Bihag vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Dreamy late-night flute melody floating gracefully across octaves.',
+      searchQuery: 'Hariprasad Chaurasia Raag Bihag bansuri'
+    }
+  ],
+  'Raga Kirwani': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Rashid Khan',
+      focus: 'Lush harmonic-minor lyricism filled with passionate night-time emotion.',
+      searchQuery: 'Rashid Khan Raag Kirwani vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Rich, singing flute performance exploring deep minor-mode longing.',
+      searchQuery: 'Hariprasad Chaurasia Raag Kirwani bansuri'
+    }
+  ],
+  'Raga Pahadi': [
+    {
+      medium: 'Vocal',
+      artist: 'Begum Akhtar / Pt. Jasraj',
+      focus: 'Breezy Himalayan folk-inspired lyricism with heartfelt simplicity.',
+      searchQuery: 'Raag Pahadi classical vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Iconic mountain-air bansuri rendition evoking open valleys at dusk.',
+      searchQuery: 'Hariprasad Chaurasia Raag Pahadi bansuri'
+    }
+  ],
+  'Raga Rageshri': [
+    {
+      medium: 'Vocal',
+      artist: 'Ustad Bade Ghulam Ali Khan',
+      focus: 'Silken romantic warmth floating effortlessly over Komal Ni.',
+      searchQuery: 'Bade Ghulam Ali Khan Raag Rageshri vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Tender moonlight flute rendition omitting Pa for pure intimacy.',
+      searchQuery: 'Hariprasad Chaurasia Raag Rageshri bansuri'
+    }
+  ],
+  'Raga Puriya Dhanashree': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Bhimsen Joshi',
+      focus: 'Amber-lit twilight devotion built around Komal Re, Tivra Ma, and Komal Dha.',
+      searchQuery: 'Bhimsen Joshi Raag Puriya Dhanashree vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Pannalal Ghosh',
+      focus: 'Evocative dusk classic revealing deep emotional poise on bass bansuri.',
+      searchQuery: 'Pannalal Ghosh Raag Puriya Dhanashree bansuri'
+    }
+  ],
+  'Raga Shivaranjani': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Jasraj',
+      focus: 'Bittersweet pentatonic yearning shaped around Komal Ga.',
+      searchQuery: 'Pandit Jasraj Raag Shivaranjani vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Hauntingly simple flute meditation popular across classical and film.',
+      searchQuery: 'Hariprasad Chaurasia Raag Shivaranjani bansuri'
+    }
+  ],
+  'Raga Kedar': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Kumar Gandharva',
+      focus: 'Bold, devotional khayal celebrating the leap from Sa to Shuddha Ma.',
+      searchQuery: 'Kumar Gandharva Raag Kedar vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Graceful interplay of Shuddha and Tivra Ma in deep evening calm.',
+      searchQuery: 'Hariprasad Chaurasia Raag Kedar bansuri'
+    }
+  ],
+  'Raga Kalavati': [
+    {
+      medium: 'Vocal',
+      artist: 'Pt. Bhimsen Joshi',
+      focus: 'Lyrical evening poise sparkling around the Sa–Ga and Pa–ni intervals.',
+      searchQuery: 'Bhimsen Joshi Raag Kalavati vocal'
+    },
+    {
+      medium: 'Bansuri',
+      artist: 'Pt. Hariprasad Chaurasia',
+      focus: 'Light, dancing bamboo flute classic with nimble tonal leaps.',
+      searchQuery: 'Hariprasad Chaurasia Raag Kalavati bansuri'
+    }
+  ]
+};
+
+export const getRagaPerformancePicks = (
+  ragaName: string
+): [RagaPerformancePick, RagaPerformancePick] => {
+  const exact = RAGA_PERFORMANCE_PICKS[ragaName];
+  if (exact) return exact;
+
+  // Strip parenthetical labels for cleaner search queries (e.g. "Raga Darbari Kanada (Film Classical Showcase)")
+  const cleanName = ragaName.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  return [
+    {
+      medium: 'Vocal',
+      artist: `Classic Vocal — ${cleanName}`,
+      focus: `Search classic vocal khayal and alaap recordings of ${cleanName} on YouTube Music.`,
+      searchQuery: `${cleanName} classical vocal`
+    },
+    {
+      medium: 'Bansuri',
+      artist: `Classic Bansuri — ${cleanName}`,
+      focus: `Search iconic bamboo flute recitals of ${cleanName} on YouTube Music.`,
+      searchQuery: `${cleanName} bansuri flute`
+    }
+  ];
+};
+
