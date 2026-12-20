@@ -126,6 +126,160 @@ textarea,
   }
 }
 
+/* Two-hand Kriya animation (unified line-art style) */
+.kriya-hand-left,
+.kriya-hand-right {
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.kriya-hand-left {
+  transform-origin: 96px 144px;
+  transform: translateX(0px) translateY(0px) rotate(0deg);
+}
+
+.kriya-hand-right {
+  transform-origin: 186px 144px;
+  transform: translateX(0px) translateY(0px) rotate(0deg);
+}
+
+/* Clap / Sam: right hand flips palm-down onto left palm */
+.kriya-pose-clap .kriya-hand-left {
+  transform: translateX(30px) translateY(-2px) rotate(6deg);
+}
+.kriya-pose-clap .kriya-hand-right {
+  transform: translateX(-60px) translateY(-10px) rotate(-14deg) scaleX(-0.9);
+}
+.kriya-pose-sam .kriya-hand-left {
+  transform: translateX(32px) translateY(-2px) rotate(8deg) scale(1.02);
+}
+.kriya-pose-sam .kriya-hand-right {
+  transform: translateX(-62px) translateY(-12px) rotate(-16deg) scaleX(-0.95) scaleY(1.03);
+}
+
+.kriya-right-palm-detail,
+.kriya-right-dorsal {
+  transition: opacity 160ms ease;
+}
+.kriya-right-dorsal {
+  opacity: 0;
+}
+.kriya-pose-clap .kriya-right-palm-detail,
+.kriya-pose-sam .kriya-right-palm-detail {
+  opacity: 0;
+}
+.kriya-pose-clap .kriya-right-dorsal,
+.kriya-pose-sam .kriya-right-dorsal {
+  opacity: 1;
+}
+
+/* Wave (Khali / Drutam flip) */
+.kriya-pose-wave .kriya-hand-left {
+  transform: translateX(-4px) translateY(4px) rotate(-4deg);
+  opacity: 0.72;
+}
+.kriya-pose-wave .kriya-hand-right {
+  transform: translateX(18px) translateY(-10px) rotate(16deg) scaleX(0.84);
+}
+
+/* Finger counting on right hand */
+.kriya-pose-pinky .kriya-hand-left,
+.kriya-pose-ring .kriya-hand-left,
+.kriya-pose-middle .kriya-hand-left,
+.kriya-pose-index .kriya-hand-left {
+  opacity: 0.65;
+}
+.kriya-pose-pinky .kriya-hand-right,
+.kriya-pose-ring .kriya-hand-right,
+.kriya-pose-middle .kriya-hand-right,
+.kriya-pose-index .kriya-hand-right {
+  transform: translateX(-8px) translateY(-4px) scale(1.04);
+}
+
+/* Fixed CMC joint pivot for right thumb (206, 126) */
+.kriya-thumb-bone {
+  transform-origin: 206px 126px;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kriya-thumb-outline {
+  transition: stroke 200ms ease;
+}
+.kriya-pose-index .kriya-thumb-bone {
+  transform: rotate(-28deg);
+}
+.kriya-pose-middle .kriya-thumb-bone {
+  transform: rotate(-44deg);
+}
+.kriya-pose-ring .kriya-thumb-bone {
+  transform: rotate(-58deg);
+}
+.kriya-pose-pinky .kriya-thumb-bone {
+  transform: rotate(-72deg);
+}
+.kriya-pose-pinky .kriya-thumb-outline,
+.kriya-pose-ring .kriya-thumb-outline,
+.kriya-pose-middle .kriya-thumb-outline,
+.kriya-pose-index .kriya-thumb-outline {
+  stroke: #38bdf8;
+}
+
+/* Straight vs forward-folded finger swap */
+.kriya-finger-straight {
+  transition: opacity 150ms ease;
+  opacity: 1;
+}
+.kriya-finger-folded {
+  transition: opacity 170ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.kriya-pose-pinky .kriya-straight-pinky,
+.kriya-pose-ring .kriya-straight-ring,
+.kriya-pose-middle .kriya-straight-middle,
+.kriya-pose-index .kriya-straight-index {
+  opacity: 0;
+}
+.kriya-pose-pinky .kriya-folded-pinky,
+.kriya-pose-ring .kriya-folded-ring,
+.kriya-pose-middle .kriya-folded-middle,
+.kriya-pose-index .kriya-folded-index {
+  opacity: 1;
+  transform: translateY(0px);
+}
+
+@keyframes kriyaRippleOut {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+.kriya-ripple-active {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kriyaRippleOut 520ms ease-out forwards;
+}
+
+@keyframes kriyaWaveArc {
+  0% {
+    stroke-dashoffset: 68;
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.kriya-wave-arc-active {
+  stroke-dasharray: 68;
+  animation: kriyaWaveArc 540ms ease-out forwards;
+}
+
 /* Respect user reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *,

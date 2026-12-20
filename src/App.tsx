@@ -1305,6 +1305,494 @@ const getTaalKriyaSteps = (taal: SignatureTaal): KriyaStep[] => {
   });
 };
 
+type KriyaPose = 'rest' | 'sam' | 'clap' | 'wave' | 'pinky' | 'ring' | 'middle' | 'index';
+
+const KRIYA_FINGER_POSES: ReadonlyArray<Extract<KriyaPose, 'pinky' | 'ring' | 'middle' | 'index'>> =
+  ['pinky', 'ring', 'middle', 'index'];
+
+const getKriyaPoseForStep = (steps: KriyaStep[], index: number): KriyaPose => {
+  if (index < 0 || !steps[index]) return 'rest';
+  const step = steps[index];
+  if ((step.isSam && step.isKhali) || step.gesture === 'wave') return 'wave';
+  if (step.isSam) return 'sam';
+  if (step.gesture === 'clap' || step.isTali) return 'clap';
+  if (step.gesture === 'finger') {
+    const normalized = step.label.toLowerCase();
+    if (
+      normalized === 'pinky' ||
+      normalized === 'ring' ||
+      normalized === 'middle' ||
+      normalized === 'index'
+    ) {
+      return normalized;
+    }
+    return 'pinky';
+  }
+  // Silent count: cycle pinky -> ring -> middle -> index from last accent
+  let offset = 0;
+  for (let i = index - 1; i >= 0; i--) {
+    if (steps[i].gesture === 'count') {
+      offset++;
+    } else {
+      break;
+    }
+  }
+  return KRIYA_FINGER_POSES[offset % KRIYA_FINGER_POSES.length];
+};
+
+interface KriyaHandAnimationProps {
+  pose: KriyaPose;
+  activeStep: KriyaStep | null;
+  totalBeats: number;
+  activeBol: string | null;
+  beatKey: number;
+}
+
+const KriyaHandAnimation = ({
+  pose,
+  activeStep,
+  totalBeats,
+  activeBol,
+  beatKey
+}: KriyaHandAnimationProps) => {
+  const isClapOrSam = pose === 'sam' || pose === 'clap';
+  const isWave = pose === 'wave';
+
+  return (
+    <div className="flex flex-col sm:flex-row items-center gap-3 p-2.5 rounded-xl bg-[#0D1B2A]/75 border border-[#38BDF8]/35">
+      <div className={`relative w-full max-w-[270px] shrink-0 kriya-pose-${pose}`}>
+        <svg
+          viewBox="0 0 300 185"
+          role="img"
+          aria-label={
+            activeStep
+              ? `Kriya hand animation for beat ${activeStep.beat}: ${activeStep.detail}`
+              : 'Two-hand Kriya counting diagram: left palm-up base and right palm-facing counting hand'
+          }
+          className="w-full h-auto block select-none overflow-visible"
+        >
+          {/* Soft grounded shadow */}
+          <ellipse cx="150" cy="166" rx="108" ry="10" fill="#000000" opacity="0.28" />
+
+          {/* Clap ripple (centered where both hands meet) */}
+          {isClapOrSam && (
+            <circle
+              key={`kriya-r1-${beatKey}`}
+              cx="148"
+              cy="96"
+              r="24"
+              fill="none"
+              stroke="#fbbf24"
+              strokeWidth="3.5"
+              className="kriya-ripple-active"
+              aria-hidden="true"
+            />
+          )}
+          {pose === 'sam' && (
+            <circle
+              key={`kriya-r2-${beatKey}`}
+              cx="148"
+              cy="96"
+              r="14"
+              fill="none"
+              stroke="#fb7185"
+              strokeWidth="2.5"
+              className="kriya-ripple-active"
+              aria-hidden="true"
+            />
+          )}
+
+          {/* Wave arc above right hand */}
+          {isWave && (
+            <path
+              key={`kriya-wave-${beatKey}`}
+              d="M 150 38 Q 198 6 244 42"
+              fill="none"
+              stroke="#2dd4bf"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              className="kriya-wave-arc-active"
+              aria-hidden="true"
+            />
+          )}
+
+          {/* LEFT HAND (palm facing viewer: Thumb -> Index -> Middle -> Ring -> Pinky) */}
+          <g className="kriya-hand-left">
+            <rect
+              x="64"
+              y="138"
+              width="48"
+              height="22"
+              rx="9"
+              fill="#162b40"
+              stroke="#bae6fd"
+              strokeWidth="1.9"
+              strokeOpacity="0.65"
+            />
+            <rect
+              x="61"
+              y="48"
+              width="13.5"
+              height="49"
+              rx="6.7"
+              fill="#162b40"
+              stroke="#bae6fd"
+              strokeWidth="1.9"
+              strokeOpacity="0.7"
+            />
+            <rect
+              x="77"
+              y="38"
+              width="14.5"
+              height="58"
+              rx="7.2"
+              fill="#162b40"
+              stroke="#bae6fd"
+              strokeWidth="1.9"
+              strokeOpacity="0.7"
+            />
+            <rect
+              x="94"
+              y="46"
+              width="13.5"
+              height="51"
+              rx="6.7"
+              fill="#162b40"
+              stroke="#bae6fd"
+              strokeWidth="1.9"
+              strokeOpacity="0.7"
+            />
+            <rect
+              x="110"
+              y="58"
+              width="12.5"
+              height="42"
+              rx="6.2"
+              fill="#162b40"
+              stroke="#bae6fd"
+              strokeWidth="1.9"
+              strokeOpacity="0.7"
+            />
+            <line
+              x1="60"
+              y1="124"
+              x2="36"
+              y2="96"
+              stroke="#bae6fd"
+              strokeOpacity="0.7"
+              strokeWidth="15"
+              strokeLinecap="round"
+            />
+            <line
+              x1="60"
+              y1="124"
+              x2="36"
+              y2="96"
+              stroke="#162b40"
+              strokeWidth="11"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 59 100 C 58 88 68 84 80 86 L 110 86 C 122 86 125 96 123 114 C 121 132 116 146 98 148 L 78 148 C 62 146 58 130 59 100 Z"
+              fill="#162b40"
+              stroke="#bae6fd"
+              strokeWidth="1.9"
+              strokeOpacity="0.75"
+              strokeLinejoin="round"
+            />
+            <circle cx="60" cy="124" r="7.5" fill="#162b40" />
+            <path
+              d="M 70 112 Q 94 105 113 113"
+              fill="none"
+              stroke="#7dd3fc"
+              strokeWidth="1.2"
+              opacity="0.45"
+              strokeLinecap="round"
+            />
+          </g>
+
+          {/* RIGHT HAND (palm facing viewer: Pinky -> Ring -> Middle -> Index -> Thumb) */}
+          <g className="kriya-hand-right">
+            <rect
+              x="160"
+              y="138"
+              width="48"
+              height="22"
+              rx="9"
+              fill="#162b40"
+              stroke="#e0f2fe"
+              strokeWidth="2"
+              strokeOpacity="0.75"
+            />
+            <rect
+              className="kriya-finger-straight kriya-straight-pinky"
+              x="148"
+              y="56"
+              width="12.5"
+              height="44"
+              rx="6.2"
+              fill="#162b40"
+              stroke="#e0f2fe"
+              strokeWidth="2"
+              strokeOpacity="0.8"
+            />
+            <rect
+              className="kriya-finger-straight kriya-straight-ring"
+              x="163"
+              y="45"
+              width="13.5"
+              height="53"
+              rx="6.7"
+              fill="#162b40"
+              stroke="#e0f2fe"
+              strokeWidth="2"
+              strokeOpacity="0.8"
+            />
+            <rect
+              className="kriya-finger-straight kriya-straight-middle"
+              x="179"
+              y="38"
+              width="14.5"
+              height="58"
+              rx="7.2"
+              fill="#162b40"
+              stroke="#e0f2fe"
+              strokeWidth="2"
+              strokeOpacity="0.8"
+            />
+            <rect
+              className="kriya-finger-straight kriya-straight-index"
+              x="196"
+              y="47"
+              width="13.5"
+              height="50"
+              rx="6.7"
+              fill="#162b40"
+              stroke="#e0f2fe"
+              strokeWidth="2"
+              strokeOpacity="0.8"
+            />
+            <path
+              d="M 148 100 C 147 88 157 84 170 86 L 200 86 C 211 86 215 96 213 114 C 211 132 204 146 188 148 L 168 148 C 152 146 147 130 148 100 Z"
+              fill="#162b40"
+              stroke="#e0f2fe"
+              strokeWidth="2"
+              strokeOpacity="0.82"
+              strokeLinejoin="round"
+            />
+            {/* Palm crease (visible when right palm faces viewer) */}
+            <path
+              className="kriya-right-palm-detail"
+              d="M 159 114 Q 183 106 203 114"
+              fill="none"
+              stroke="#7dd3fc"
+              strokeWidth="1.2"
+              opacity="0.5"
+              strokeLinecap="round"
+            />
+            {/* Dorsal back-of-hand detail (shown when flipped palm-down on Clap/Sam) */}
+            <g className="kriya-right-dorsal">
+              <rect
+                x="150.5"
+                y="59"
+                width="7.5"
+                height="6"
+                rx="3"
+                fill="#0d1b2a"
+                stroke="#bae6fd"
+                strokeWidth="1"
+                opacity="0.7"
+              />
+              <rect
+                x="166"
+                y="48"
+                width="7.5"
+                height="6.5"
+                rx="3"
+                fill="#0d1b2a"
+                stroke="#bae6fd"
+                strokeWidth="1"
+                opacity="0.7"
+              />
+              <rect
+                x="182.5"
+                y="41"
+                width="7.5"
+                height="6.5"
+                rx="3"
+                fill="#0d1b2a"
+                stroke="#bae6fd"
+                strokeWidth="1"
+                opacity="0.7"
+              />
+              <rect
+                x="199"
+                y="50"
+                width="7.5"
+                height="6"
+                rx="3"
+                fill="#0d1b2a"
+                stroke="#bae6fd"
+                strokeWidth="1"
+                opacity="0.7"
+              />
+              <line
+                x1="158"
+                y1="98"
+                x2="163"
+                y2="124"
+                stroke="#bae6fd"
+                strokeWidth="1.1"
+                opacity="0.4"
+                strokeLinecap="round"
+              />
+              <line
+                x1="173"
+                y1="96"
+                x2="176"
+                y2="124"
+                stroke="#bae6fd"
+                strokeWidth="1.1"
+                opacity="0.4"
+                strokeLinecap="round"
+              />
+              <line
+                x1="189"
+                y1="96"
+                x2="189"
+                y2="124"
+                stroke="#bae6fd"
+                strokeWidth="1.1"
+                opacity="0.4"
+                strokeLinecap="round"
+              />
+              <line
+                x1="201"
+                y1="99"
+                x2="199"
+                y2="122"
+                stroke="#bae6fd"
+                strokeWidth="1.1"
+                opacity="0.35"
+                strokeLinecap="round"
+              />
+            </g>
+
+            {/* Forward-folded finger silhouettes (drawn ON TOP of palm) */}
+            <g className="kriya-finger-folded kriya-folded-pinky">
+              <rect
+                x="148"
+                y="84"
+                width="13"
+                height="22"
+                rx="6.5"
+                fill="#38bdf8"
+                stroke="#e0f2fe"
+                strokeWidth="1.8"
+              />
+              <line x1="150.5" y1="90" x2="158.5" y2="90" stroke="#0c4a6e" strokeWidth="1.4" opacity="0.75" />
+            </g>
+            <g className="kriya-finger-folded kriya-folded-ring">
+              <rect
+                x="163"
+                y="81"
+                width="14"
+                height="24"
+                rx="7"
+                fill="#38bdf8"
+                stroke="#e0f2fe"
+                strokeWidth="1.8"
+              />
+              <line x1="165.5" y1="88" x2="174.5" y2="88" stroke="#0c4a6e" strokeWidth="1.4" opacity="0.75" />
+            </g>
+            <g className="kriya-finger-folded kriya-folded-middle">
+              <rect
+                x="179"
+                y="79"
+                width="14.5"
+                height="25"
+                rx="7.2"
+                fill="#38bdf8"
+                stroke="#e0f2fe"
+                strokeWidth="1.8"
+              />
+              <line x1="181.5" y1="86" x2="191" y2="86" stroke="#0c4a6e" strokeWidth="1.4" opacity="0.75" />
+            </g>
+            <g className="kriya-finger-folded kriya-folded-index">
+              <rect
+                x="195.5"
+                y="82"
+                width="14"
+                height="23"
+                rx="7"
+                fill="#38bdf8"
+                stroke="#e0f2fe"
+                strokeWidth="1.8"
+              />
+              <line x1="198" y1="89" x2="207" y2="89" stroke="#0c4a6e" strokeWidth="1.4" opacity="0.75" />
+            </g>
+
+            {/* Anchored right thumb pivoting smoothly from CMC joint (206, 126) */}
+            <g className="kriya-thumb-bone">
+              <line
+                className="kriya-thumb-outline"
+                x1="206"
+                y1="126"
+                x2="230"
+                y2="93"
+                stroke="#e0f2fe"
+                strokeOpacity="0.82"
+                strokeWidth="15"
+                strokeLinecap="round"
+              />
+              <line
+                x1="206"
+                y1="126"
+                x2="230"
+                y2="93"
+                stroke="#162b40"
+                strokeWidth="11"
+                strokeLinecap="round"
+              />
+            </g>
+            <circle cx="206" cy="126" r="8" fill="#162b40" />
+          </g>
+
+          <text x="150" y="180" textAnchor="middle" fontSize="10" fill="#bae6fd" opacity="0.82">
+            Left base · Right hand: Pinky · Ring · Middle · Index · Thumb
+          </text>
+        </svg>
+      </div>
+
+      {/* Live gesture cue */}
+      <div className="flex-1 w-full min-w-0 space-y-1 text-center sm:text-left">
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border border-[#38BDF8]/50 bg-[#132638] text-[#BAE6FD]">
+            {activeStep ? `Beat ${activeStep.beat} of ${totalBeats}` : 'Ready'}
+          </span>
+          {activeBol && (
+            <span className="font-mono text-[11px] font-bold text-[#FEF08A]">{activeBol}</span>
+          )}
+        </div>
+        <p className="text-sm font-bold text-white leading-tight">
+          {activeStep
+            ? activeStep.gesture === 'count'
+              ? `Count (${pose.charAt(0).toUpperCase()}${pose.slice(1)})`
+              : activeStep.isSam
+                ? `${activeStep.label} (Sam)`
+                : activeStep.label
+            : 'Tap any beat or press Play'}
+        </p>
+        <p className="text-[11px] text-[#BAE6FD]/90 leading-snug">
+          {activeStep
+            ? activeStep.detail
+            : 'Right hand flips over to clap the left palm on Sam/Tali, waves out on Khali, and folds fingers forward to meet the thumb on silent counts.'}
+        </p>
+      </div>
+    </div>
+  );
+};
+
 interface TaalAvartanWheelProps {
   taal: SignatureTaal;
   kriyaSteps: KriyaStep[];
@@ -3756,6 +4244,19 @@ export default function App() {
                               </span>
                             )}
                           </div>
+                          <KriyaHandAnimation
+                            pose={getKriyaPoseForStep(kriyaSteps, currentBeatIndex)}
+                            activeStep={
+                              currentBeatIndex >= 0 ? kriyaSteps[currentBeatIndex] ?? null : null
+                            }
+                            totalBeats={kriyaSteps.length}
+                            activeBol={
+                              currentBeatIndex >= 0
+                                ? selectedArtist.signatureTaal.bols[currentBeatIndex] ?? null
+                                : null
+                            }
+                            beatKey={currentBeatIndex}
+                          />
                           <div
                             role="group"
                             aria-label={`Kriya hand-counting sequence for ${selectedArtist.signatureTaal.name}`}
@@ -3804,11 +4305,6 @@ export default function App() {
                               );
                             })}
                           </div>
-                          <p className="text-[11px] text-[#BAE6FD]/90 leading-snug">
-                            {currentBeatIndex >= 0 && kriyaSteps[currentBeatIndex]
-                              ? kriyaSteps[currentBeatIndex].detail
-                              : 'Tap any beat above (or spin the wheel) to follow the clap, wave, and finger-count gestures.'}
-                          </p>
                         </div>
 
                         {/* Interactive Bol Sound Guide — Royal Magenta-Plum */}
