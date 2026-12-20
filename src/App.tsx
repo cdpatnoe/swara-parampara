@@ -93,9 +93,10 @@ const SWAR_DEVANAGARI: Record<string, string> = {
 class IndianClassicalAudioEngine {
   ctx: AudioContext | null;
   reverbBuffer: AudioBuffer | null;
+  mediaAudioEl: HTMLAudioElement | null;
+  mediaStreamDest: MediaStreamAudioDestinationNode | null;
   tanpuraNodes: {
     masterGain: GainNode;
-    timeoutId: ReturnType<typeof setTimeout> | null;
     stopNodes: AudioNode[];
     cleanupTimeoutId: ReturnType<typeof setTimeout> | null;
   } | null;
@@ -104,6 +105,8 @@ class IndianClassicalAudioEngine {
   constructor() {
     this.ctx = null;
     this.reverbBuffer = null;
+    this.mediaAudioEl = null;
+    this.mediaStreamDest = null;
     this.tanpuraNodes = null;
     this.isTanpuraPlaying = false;
   }
@@ -116,16 +119,89 @@ class IndianClassicalAudioEngine {
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  private ensureBackgroundMediaRoute(ctx: AudioContext, masterGain: GainNode): void {
+    // Route live Web Audio through an <audio> element backed by a MediaStream so
+    // mobile OSes keep the drone alive when the screen locks and honor media volume.
+    if (typeof ctx.createMediaStreamDestination !== 'function' || typeof Audio === 'undefined') {
+      masterGain.connect(ctx.destination);
+      return;
+    }
+
+    try {
+      if (!this.mediaStreamDest) {
+        this.mediaStreamDest = ctx.createMediaStreamDestination();
+      }
+      if (!this.mediaAudioEl) {
+        const audioEl = new Audio();
+        audioEl.setAttribute('playsinline', '');
+        audioEl.preload = 'none';
+        audioEl.volume = 1;
+        this.mediaAudioEl = audioEl;
+      }
+
+      masterGain.connect(this.mediaStreamDest);
+
+      if (this.mediaAudioEl.srcObject !== this.mediaStreamDest.stream) {
+        this.mediaAudioEl.srcObject = this.mediaStreamDest.stream;
+      }
+
+      const playPromise = this.mediaAudioEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          // If the browser blocks MediaStream <audio> playback, fall back cleanly
+          try {
+            masterGain.disconnect(this.mediaStreamDest!);
+          } catch {
+            // Ignore disconnect errors
+          }
+          try {
+            masterGain.connect(ctx.destination);
+          } catch {
+            // Ignore duplicate connect errors
+          }
+        });
+      }
+    } catch {
+      masterGain.connect(ctx.destination);
+    }
+  }
+
+  private updateMediaSession(playing: boolean): void {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      if (playing && typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Tanpura Drone (Sa–Pa–Kharaj Sa)',
+          artist: 'Swara & Parampara',
+          album: 'Continuous Ambient Drone'
+        });
+      }
+      navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+    } catch {
+      // Ignore Media Session errors on unsupported platforms
+    }
+  }
+
+  resumeIfActive(): void {
+    if (!this.isTanpuraPlaying) return;
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.mediaAudioEl && this.mediaAudioEl.paused) {
+      this.mediaAudioEl.play().catch(() => {});
+    }
   }
 
   getReverbBuffer(ctx: AudioContext): AudioBuffer {
     if (this.reverbBuffer && this.reverbBuffer.sampleRate === ctx.sampleRate) {
       return this.reverbBuffer;
     }
-    const duration = 2.8;
+    const duration = 2.6;
     const length = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -137,7 +213,7 @@ class IndianClassicalAudioEngine {
         const white = (seed / 2147483647) * 2 - 1;
         const t = i / length;
         const env = Math.pow(1 - t, 2.8) * Math.min(1, i / (ctx.sampleRate * 0.04));
-        data[i] = white * env * 0.38;
+        data[i] = white * env * 0.32;
       }
     }
     this.reverbBuffer = buffer;
@@ -165,202 +241,158 @@ class IndianClassicalAudioEngine {
     const now = ctx.currentTime;
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.0001, now);
-    masterGain.gain.linearRampToValueAtTime(0.26, now + 2.2);
-    masterGain.connect(ctx.destination);
+    // Feather-soft swell into the continuous drone (no heavy start)
+    masterGain.gain.linearRampToValueAtTime(0.24, now + 1.8);
+    this.ensureBackgroundMediaRoute(ctx, masterGain);
 
-    // Warm room reverb bus + dry path for an organic acoustic halo
+    // Subtle acoustic room halo
     const dryGain = ctx.createGain();
-    dryGain.gain.setValueAtTime(0.72, now);
+    dryGain.gain.setValueAtTime(0.76, now);
     dryGain.connect(masterGain);
 
     const convolver = ctx.createConvolver();
     convolver.buffer = this.getReverbBuffer(ctx);
     const wetFilter = ctx.createBiquadFilter();
     wetFilter.type = 'lowpass';
-    wetFilter.frequency.setValueAtTime(2200, now);
+    wetFilter.frequency.setValueAtTime(1600, now);
     const wetGain = ctx.createGain();
-    wetGain.gain.setValueAtTime(0.42, now);
+    wetGain.gain.setValueAtTime(0.32, now);
     convolver.connect(wetFilter);
     wetFilter.connect(wetGain);
     wetGain.connect(masterGain);
 
-    // Gentle body resonance bus
+    // Warm, gently breathing low-pass body filter
     const bodyFilter = ctx.createBiquadFilter();
     bodyFilter.type = 'lowpass';
-    bodyFilter.frequency.setValueAtTime(1900, now);
-    bodyFilter.Q.setValueAtTime(0.9, now);
+    bodyFilter.frequency.setValueAtTime(1020, now);
+    bodyFilter.Q.setValueAtTime(0.7, now);
     bodyFilter.connect(dryGain);
     bodyFilter.connect(convolver);
 
-    // Continuous subtle sympathetic cushion so there are no awkward gaps
     const stopNodes: AudioNode[] = [];
-    const padGain = ctx.createGain();
-    padGain.gain.setValueAtTime(0.0001, now);
-    padGain.gain.linearRampToValueAtTime(0.16, now + 2.6);
-    padGain.connect(bodyFilter);
 
-    const padFreqs = [
-      { freq: saFreq * 0.5, gain: 0.34 },
-      { freq: saFreq * secondStringRatio * 0.5, gain: 0.14 },
-      { freq: saFreq, gain: 0.16 },
-      { freq: saFreq * 1.0022, gain: 0.1 }
+    // Slow filter breathing LFO (~16s cycle) for gentle organic movement
+    const filterLfo = ctx.createOscillator();
+    const filterLfoGain = ctx.createGain();
+    filterLfo.type = 'sine';
+    filterLfo.frequency.setValueAtTime(0.06, now);
+    filterLfoGain.gain.setValueAtTime(280, now);
+    filterLfo.connect(filterLfoGain);
+    filterLfoGain.connect(bodyFilter.frequency);
+    filterLfo.start(now);
+    stopNodes.push(filterLfo);
+
+    // All three core tones running simultaneously:
+    // 1. Kharaj Sa (low tonic), 2. Pa (low fifth), 3. Sa (middle tonic + micro-detuned pair)
+    const voices: Array<{
+      freq: number;
+      baseGain: number;
+      lfoHz: number;
+      lfoDepth: number;
+      harmonics: Array<{ mult: number; type: OscillatorType; gain: number }>;
+    }> = [
+      {
+        freq: saFreq * 0.5, // Kharaj Sa
+        baseGain: 0.42,
+        lfoHz: 0.08,
+        lfoDepth: 0.055,
+        harmonics: [
+          { mult: 1, type: 'sine', gain: 0.78 },
+          { mult: 2, type: 'triangle', gain: 0.22 },
+          { mult: 3, type: 'sine', gain: 0.08 }
+        ]
+      },
+      {
+        freq: saFreq * secondStringRatio * 0.5, // Pa (or Ma)
+        baseGain: 0.28,
+        lfoHz: 0.11,
+        lfoDepth: 0.045,
+        harmonics: [
+          { mult: 1, type: 'sine', gain: 0.8 },
+          { mult: 2, type: 'triangle', gain: 0.2 },
+          { mult: 3, type: 'sine', gain: 0.06 }
+        ]
+      },
+      {
+        freq: saFreq, // Middle Sa
+        baseGain: 0.3,
+        lfoHz: 0.095,
+        lfoDepth: 0.045,
+        harmonics: [
+          { mult: 1, type: 'sine', gain: 0.76 },
+          { mult: 2, type: 'sine', gain: 0.22 },
+          { mult: 3, type: 'sine', gain: 0.07 }
+        ]
+      },
+      {
+        freq: saFreq * 1.0018, // Soft sympathetic shimmer paired with Sa
+        baseGain: 0.14,
+        lfoHz: 0.07,
+        lfoDepth: 0.035,
+        harmonics: [
+          { mult: 1, type: 'sine', gain: 0.82 },
+          { mult: 2, type: 'sine', gain: 0.18 }
+        ]
+      }
     ];
 
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(0.11, now); // slow ~9s breathing cycle
-    lfoGain.gain.setValueAtTime(0.04, now);
-    lfo.connect(lfoGain);
-    lfoGain.connect(padGain.gain);
-    lfo.start(now);
-    stopNodes.push(lfo);
+    voices.forEach((voice) => {
+      const voiceGain = ctx.createGain();
+      voiceGain.gain.setValueAtTime(voice.baseGain, now);
+      voiceGain.connect(bodyFilter);
 
-    padFreqs.forEach(({ freq, gain }) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(gain, now);
-      osc.connect(g);
-      g.connect(padGain);
-      osc.start(now);
-      stopNodes.push(osc);
+      const ampLfo = ctx.createOscillator();
+      const ampLfoGain = ctx.createGain();
+      ampLfo.type = 'sine';
+      ampLfo.frequency.setValueAtTime(voice.lfoHz, now);
+      ampLfoGain.gain.setValueAtTime(voice.lfoDepth, now);
+      ampLfo.connect(ampLfoGain);
+      ampLfoGain.connect(voiceGain.gain);
+      ampLfo.start(now);
+      stopNodes.push(ampLfo);
+
+      voice.harmonics.forEach(({ mult, type, gain }) => {
+        const osc = ctx.createOscillator();
+        const hg = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(voice.freq * mult, now);
+        hg.gain.setValueAtTime(gain, now);
+        osc.connect(hg);
+        hg.connect(voiceGain);
+        osc.start(now);
+        stopNodes.push(osc);
+      });
     });
 
-    // 4-string tanpura tuning: Pa (low) - Sa - Sa (micro-detuned) - Kharaj Sa
-    const strings = [
-      { freq: saFreq * secondStringRatio * 0.5, weight: 0.9, baseDelay: 1220 },
-      { freq: saFreq, weight: 0.85, baseDelay: 1120 },
-      { freq: saFreq * 1.0018, weight: 0.82, baseDelay: 1180 },
-      { freq: saFreq * 0.5, weight: 1.0, baseDelay: 1650 }
-    ];
-
-    // Pre-build a soft finger-brush transient buffer (very subtle, zero click)
-    const brushLen = Math.floor(ctx.sampleRate * 0.09);
-    const brushBuf = ctx.createBuffer(1, brushLen, ctx.sampleRate);
-    const brushData = brushBuf.getChannelData(0);
-    for (let i = 0; i < brushLen; i++) {
-      const env = Math.sin((i / brushLen) * Math.PI);
-      brushData[i] = (Math.random() * 2 - 1) * env * 0.25;
-    }
-
-    let step = 0;
-    const state = {
-      masterGain,
-      timeoutId: null as ReturnType<typeof setTimeout> | null,
-      stopNodes,
-      cleanupTimeoutId: null as ReturnType<typeof setTimeout> | null
-    };
     this.isTanpuraPlaying = true;
-    this.tanpuraNodes = state;
-
-    const pluckString = () => {
-      if (!this.isTanpuraPlaying || !this.ctx || this.tanpuraNodes !== state) return;
-      const t = this.ctx.currentTime;
-      const idx = step % 4;
-      const s = strings[idx];
-      step++;
-
-      const velJitter = 0.88 + Math.random() * 0.22;
-      const amp = 0.2 * s.weight * velJitter;
-      const drift = 1 + (Math.random() - 0.5) * 0.0012; // subtle organic string drift
-      const baseFreq = s.freq * drift;
-
-      // Per-string jawari resonant filter that *blooms* after the pluck
-      const jawariFilter = this.ctx.createBiquadFilter();
-      jawariFilter.type = 'lowpass';
-      jawariFilter.Q.setValueAtTime(2.6, t);
-      jawariFilter.frequency.setValueAtTime(baseFreq * 2.1, t);
-      jawariFilter.frequency.linearRampToValueAtTime(
-        Math.min(2600, baseFreq * 6.8),
-        t + 0.75 + Math.random() * 0.35
-      );
-      jawariFilter.frequency.exponentialRampToValueAtTime(
-        Math.max(260, baseFreq * 1.9),
-        t + 5.6
-      );
-
-      const noteGain = this.ctx.createGain();
-      noteGain.gain.setValueAtTime(0.0001, t);
-      // Soft rolling attack (no abrupt MIDI hit)
-      noteGain.gain.linearRampToValueAtTime(amp, t + 0.28);
-      noteGain.gain.exponentialRampToValueAtTime(amp * 0.55, t + 1.8);
-      noteGain.gain.exponentialRampToValueAtTime(0.0001, t + 6.2);
-
-      jawariFilter.connect(noteGain);
-      noteGain.connect(bodyFilter);
-
-      // Blended harmonic partials (fundamental sine + warm 2nd/3rd/5th)
-      const partials = [
-        { mult: 1, type: 'sine' as OscillatorType, gain: 0.72, decay: 6.2 },
-        { mult: 2, type: 'triangle' as OscillatorType, gain: 0.34, decay: 5.4 },
-        { mult: 3, type: 'sine' as OscillatorType, gain: 0.16, decay: 4.5 },
-        { mult: 5, type: 'sine' as OscillatorType, gain: 0.06, decay: 3.6 }
-      ];
-
-      partials.forEach(({ mult, type, gain, decay }) => {
-        if (!this.ctx) return;
-        const osc = this.ctx.createOscillator();
-        const pg = this.ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(baseFreq * mult, t);
-        pg.gain.setValueAtTime(gain, t);
-        pg.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-        osc.connect(pg);
-        pg.connect(jawariFilter);
-        osc.start(t);
-        osc.stop(t + decay + 0.15);
-      });
-
-      // Faint finger-brush texture through a gentle bandpass
-      const brush = this.ctx.createBufferSource();
-      brush.buffer = brushBuf;
-      const brushBp = this.ctx.createBiquadFilter();
-      brushBp.type = 'bandpass';
-      brushBp.frequency.setValueAtTime(Math.min(1800, baseFreq * 3.5), t);
-      brushBp.Q.setValueAtTime(1.5, t);
-      const brushGain = this.ctx.createGain();
-      brushGain.gain.setValueAtTime(0.04 * velJitter, t);
-      brush.connect(brushBp);
-      brushBp.connect(brushGain);
-      brushGain.connect(bodyFilter);
-      brush.start(t);
-
-      // Humanized timing for next string pluck
-      const jitterMs = (Math.random() - 0.5) * 260;
-      const nextDelay = Math.max(780, s.baseDelay + jitterMs);
-      state.timeoutId = setTimeout(pluckString, nextDelay);
+    this.tanpuraNodes = {
+      masterGain,
+      stopNodes,
+      cleanupTimeoutId: null
     };
-
-    pluckString();
+    this.updateMediaSession(true);
     return true;
   }
 
   stopTanpura(): void {
     this.isTanpuraPlaying = false;
+    this.updateMediaSession(false);
     const nodes = this.tanpuraNodes;
     if (!nodes) return;
-
-    if (nodes.timeoutId) {
-      clearTimeout(nodes.timeoutId);
-      nodes.timeoutId = null;
-    }
 
     if (this.ctx) {
       const t = this.ctx.currentTime;
       try {
-        // Silky fade-out so the drone dissolves naturally with zero click
         nodes.masterGain.gain.cancelScheduledValues(t);
         nodes.masterGain.gain.setValueAtTime(Math.max(0.0001, nodes.masterGain.gain.value), t);
-        nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
+        nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
       } catch {
         // Ignore AudioParam scheduling edge cases during rapid toggles
       }
       nodes.stopNodes.forEach((n) => {
         try {
           if ('stop' in n && typeof (n as OscillatorNode).stop === 'function') {
-            (n as OscillatorNode).stop(t + 2.25);
+            (n as OscillatorNode).stop(t + 1.95);
           }
         } catch {
           // Ignore already-stopped nodes
@@ -374,10 +406,13 @@ class IndianClassicalAudioEngine {
       } catch {
         // Ignore already-disconnected nodes
       }
+      if (this.mediaAudioEl && !this.isTanpuraPlaying) {
+        this.mediaAudioEl.pause();
+      }
       if (this.tanpuraNodes === nodes) {
         this.tanpuraNodes = null;
       }
-    }, 2400);
+    }, 2100);
   }
 
   playSwar(
@@ -1609,6 +1644,61 @@ export default function App() {
       }
       arohaTimeoutRefs.current.forEach((id) => clearTimeout(id));
       arohaTimeoutRefs.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        audioEngine.resumeIfActive();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const hasMediaSession =
+      typeof navigator !== 'undefined' && 'mediaSession' in navigator;
+    if (hasMediaSession) {
+      const safeSetHandler = (
+        action: MediaSessionAction,
+        handler: MediaSessionActionHandler | null
+      ) => {
+        try {
+          navigator.mediaSession.setActionHandler(action, handler);
+        } catch {
+          // Ignore unsupported Media Session actions
+        }
+      };
+
+      safeSetHandler('play', () => {
+        if (!audioEngine.isTanpuraPlaying) {
+          const running = audioEngine.toggleTanpura(SA_FREQ, 1.5);
+          setTanpuraActive(running);
+        } else {
+          audioEngine.resumeIfActive();
+          setTanpuraActive(true);
+        }
+      });
+      safeSetHandler('pause', () => {
+        audioEngine.stopTanpura();
+        setTanpuraActive(false);
+      });
+      safeSetHandler('stop', () => {
+        audioEngine.stopTanpura();
+        setTanpuraActive(false);
+      });
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (hasMediaSession) {
+        (['play', 'pause', 'stop'] as MediaSessionAction[]).forEach((action) => {
+          try {
+            navigator.mediaSession.setActionHandler(action, null);
+          } catch {
+            // Ignore unsupported Media Session actions
+          }
+        });
+      }
     };
   }, []);
 
