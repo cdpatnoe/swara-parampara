@@ -26,8 +26,11 @@ if (
     window.location.hostname === '127.0.0.1')
 ) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Ignore registration failures in restricted or non-SW contexts
-    })
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {
+        // Ignore registration failures in restricted or non-SW contexts
+      })
   })
 }
