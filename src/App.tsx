@@ -3233,95 +3233,94 @@ export default function App() {
       </header>
 
       {/* ====================================================================
-          AMBIENT TANPURA & STUDY PROGRESS RIBBON
-      ==================================================================== */}
-      <div className="relative z-10 bg-[#1A2426]/95 border-b border-teal-400/45 font-ui">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#E2E8F0]">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
-            <span>
-              Explore biographies, Guru-Shishya lineages &amp; interactive ragas—or{' '}
-              <button
-                type="button"
-                onClick={handleOpenAddModal}
-                className="underline font-semibold text-[#FDE68A] hover:text-[#FB923C] transition cursor-pointer"
-              >
-                upload photos &amp; names from your collection
-              </button>{' '}
-              to frame them in custom Jharokha portraits.
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
-                isOnline
-                  ? 'bg-emerald-900/75 text-emerald-100 border-emerald-400/70'
-                  : 'bg-amber-900/80 text-amber-100 border-amber-400/75'
-              }`}
-              title={
-                isOnline
-                  ? 'All dossiers, portraits, fonts, Raga scales, and Taal wheels work offline'
-                  : 'Offline Mode active — all dossiers, portraits, Raga scales, and Taal wheels remain available'
-              }
-            >
-              {isOnline ? <Wifi className="w-3 h-3" aria-hidden="true" /> : <WifiOff className="w-3 h-3" aria-hidden="true" />}
-              {isOnline ? 'Offline Ready' : 'Offline Mode'}
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#E2E8F0]">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-              {studiedCount} / {musicians.length} Studied
-            </span>
-
-            {/* Portrait Display Toggle: Museum Photos vs Instrument Medallions */}
-            <button
-              type="button"
-              aria-pressed={showMuseumPhotos}
-              onClick={() => setShowMuseumPhotos((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold border bg-[#2B1F36] text-[#F3E8FF] border-[#C084FC]/70 hover:bg-[#3A2A48] transition cursor-pointer"
-              title="Switch between museum portraits and illustrated instrument medallions"
-            >
-              <ImageIcon className="w-3.5 h-3.5 text-[#E879F9]" aria-hidden="true" />
-              {showMuseumPhotos ? 'Portraits: Museum Photos' : 'Portraits: Instrument Art'}
-            </button>
-
-            {/* Global Tanpura Drone Controller with Animated Strings */}
-            <button
-              type="button"
-              aria-pressed={tanpuraActive}
-              onClick={handleToggleTanpura}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold border transition cursor-pointer ${
-                tanpuraActive
-                  ? 'bg-[#BE123C] text-white border-[#FDE047] shadow-[0_0_18px_rgba(244,63,94,0.55)]'
-                  : 'bg-[#3A2112] text-[#FEF3C7] border-[#F59E0B]/75 hover:bg-[#4C2C18]'
-              }`}
-            >
-              {/* 4 Mini Tanpura Strings */}
-              <span aria-hidden="true" className="flex items-center gap-[2px] h-3.5">
-                {[0, 1, 2, 3].map((s) => (
-                  <span
-                    key={s}
-                    className={`w-[1.5px] h-full bg-[#FDE68A] rounded-full ${
-                      tanpuraActive ? 'animate-string-vibrate' : 'opacity-75'
-                    }`}
-                    style={{ animationDelay: `${s * 40}ms` }}
-                  />
-                ))}
-              </span>
-              {tanpuraActive ? 'Tanpura Drone Active (Sa–Pa)' : 'Awaken Tanpura Drone'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ====================================================================
           MODE 1: MAESTRO DOSSIERS (PRIMARY LEARN-FIRST SANCTUARY)
       ==================================================================== */}
       {activeMode === 'learn' && (
-        <main
-          id="main-content"
-          tabIndex={-1}
+        <>
+          {/* Maestro Dossiers Sub-Header: Portraits, Progress & Drone */}
+          <div className="relative z-10 bg-[#1A2426]/95 border-b border-teal-400/45 font-ui">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#E2E8F0]">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                <span>
+                  Explore biographies, Guru-Shishya lineages &amp; interactive ragas—or{' '}
+                  <button
+                    type="button"
+                    onClick={handleOpenAddModal}
+                    className="underline font-semibold text-[#FDE68A] hover:text-[#FB923C] transition cursor-pointer"
+                  >
+                    upload photos &amp; names from your collection
+                  </button>{' '}
+                  to frame them in custom Jharokha portraits.
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
+                    isOnline
+                      ? 'bg-emerald-900/75 text-emerald-100 border-emerald-400/70'
+                      : 'bg-amber-900/80 text-amber-100 border-amber-400/75'
+                  }`}
+                  title={
+                    isOnline
+                      ? 'All dossiers, portraits, fonts, Raga scales, and Taal wheels work offline'
+                      : 'Offline Mode active — all dossiers, portraits, Raga scales, and Taal wheels remain available'
+                  }
+                >
+                  {isOnline ? <Wifi className="w-3 h-3" aria-hidden="true" /> : <WifiOff className="w-3 h-3" aria-hidden="true" />}
+                  {isOnline ? 'Offline Ready' : 'Offline Mode'}
+                </span>
+
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#E2E8F0]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                  {studiedCount} / {musicians.length} Studied
+                </span>
+
+                {/* Portrait Display Toggle: Museum Photos vs Instrument Medallions */}
+                <button
+                  type="button"
+                  aria-pressed={showMuseumPhotos}
+                  onClick={() => setShowMuseumPhotos((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold border bg-[#2B1F36] text-[#F3E8FF] border-[#C084FC]/70 hover:bg-[#3A2A48] transition cursor-pointer"
+                  title="Switch between museum portraits and illustrated instrument medallions"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#E879F9]" aria-hidden="true" />
+                  {showMuseumPhotos ? 'Portraits: Museum Photos' : 'Portraits: Instrument Art'}
+                </button>
+
+                {/* Global Tanpura Drone Controller with Animated Strings */}
+                <button
+                  type="button"
+                  aria-pressed={tanpuraActive}
+                  onClick={handleToggleTanpura}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold border transition cursor-pointer ${
+                    tanpuraActive
+                      ? 'bg-[#BE123C] text-white border-[#FDE047] shadow-[0_0_18px_rgba(244,63,94,0.55)]'
+                      : 'bg-[#3A2112] text-[#FEF3C7] border-[#F59E0B]/75 hover:bg-[#4C2C18]'
+                  }`}
+                >
+                  {/* 4 Mini Tanpura Strings */}
+                  <span aria-hidden="true" className="flex items-center gap-[2px] h-3.5">
+                    {[0, 1, 2, 3].map((s) => (
+                      <span
+                        key={s}
+                        className={`w-[1.5px] h-full bg-[#FDE68A] rounded-full ${
+                          tanpuraActive ? 'animate-string-vibrate' : 'opacity-75'
+                        }`}
+                        style={{ animationDelay: `${s * 40}ms` }}
+                      />
+                    ))}
+                  </span>
+                  {tanpuraActive ? 'Tanpura Drone Active (Sa–Pa)' : 'Awaken Tanpura Drone'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <main
+            id="main-content"
+            tabIndex={-1}
           className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 font-ui outline-none"
         >
           {/* Ornate Filter & Search Bar — Distinct Royal Plum Container */}
@@ -4047,6 +4046,7 @@ export default function App() {
             </section>
           </div>
         </main>
+        </>
       )}
 
 
