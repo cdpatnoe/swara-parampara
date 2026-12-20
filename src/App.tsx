@@ -271,96 +271,176 @@ class IndianClassicalAudioEngine {
 
     const stopNodes: AudioNode[] = [];
 
-    // Slow filter breathing LFO (~16s cycle) for gentle organic movement
-    const filterLfo = ctx.createOscillator();
-    const filterLfoGain = ctx.createGain();
-    filterLfo.type = 'sine';
-    filterLfo.frequency.setValueAtTime(0.06, now);
-    filterLfoGain.gain.setValueAtTime(280, now);
-    filterLfo.connect(filterLfoGain);
-    filterLfoGain.connect(bodyFilter.frequency);
-    filterLfo.start(now);
-    stopNodes.push(filterLfo);
+    // Helper to attach optional stereo panning (graceful fallback on older browsers)
+    const connectWithPan = (source: AudioNode, panValue: number, dest: AudioNode) => {
+      if (typeof ctx.createStereoPanner === 'function') {
+        const panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(panValue, now);
+        source.connect(panner);
+        panner.connect(dest);
+      } else {
+        source.connect(dest);
+      }
+    };
 
-    // All three core tones running simultaneously:
-    // 1. Kharaj Sa (low tonic), 2. Pa (low fifth), 3. Sa (middle tonic + micro-detuned pair)
-    const voices: Array<{
-      freq: number;
-      baseGain: number;
-      lfoHz: number;
-      lfoDepth: number;
-      harmonics: Array<{ mult: number; type: OscillatorType; gain: number }>;
+    // Two distinct, offset tamburas weaving in stereo space:
+    // Set 1 (left-biased): Warm, grounded Kharaj Sa – Pa – Sa
+    // Set 2 (right-biased): Slightly higher, micro-detuned & offset Pa – Sa – Sa′
+    const tamburaSets: Array<{
+      pan: number;
+      startDelay: number;
+      fadeIn: number;
+      setGain: number;
+      filterBase: number;
+      filterLfoHz: number;
+      filterLfoDepth: number;
+      voices: Array<{
+        freq: number;
+        baseGain: number;
+        lfoHz: number;
+        lfoDepth: number;
+        harmonics: Array<{ mult: number; type: OscillatorType; gain: number }>;
+      }>;
     }> = [
       {
-        freq: saFreq * 0.5, // Kharaj Sa
-        baseGain: 0.42,
-        lfoHz: 0.08,
-        lfoDepth: 0.055,
-        harmonics: [
-          { mult: 1, type: 'sine', gain: 0.78 },
-          { mult: 2, type: 'triangle', gain: 0.22 },
-          { mult: 3, type: 'sine', gain: 0.08 }
+        pan: -0.35,
+        startDelay: 0,
+        fadeIn: 1.8,
+        setGain: 0.72,
+        filterBase: 980,
+        filterLfoHz: 0.062,
+        filterLfoDepth: 260,
+        voices: [
+          {
+            freq: saFreq * 0.5, // Kharaj Sa
+            baseGain: 0.44,
+            lfoHz: 0.08,
+            lfoDepth: 0.055,
+            harmonics: [
+              { mult: 1, type: 'sine', gain: 0.78 },
+              { mult: 2, type: 'triangle', gain: 0.22 },
+              { mult: 3, type: 'sine', gain: 0.08 }
+            ]
+          },
+          {
+            freq: saFreq * secondStringRatio * 0.5, // Low Pa
+            baseGain: 0.28,
+            lfoHz: 0.11,
+            lfoDepth: 0.045,
+            harmonics: [
+              { mult: 1, type: 'sine', gain: 0.8 },
+              { mult: 2, type: 'triangle', gain: 0.2 },
+              { mult: 3, type: 'sine', gain: 0.06 }
+            ]
+          },
+          {
+            freq: saFreq, // Middle Sa
+            baseGain: 0.28,
+            lfoHz: 0.095,
+            lfoDepth: 0.045,
+            harmonics: [
+              { mult: 1, type: 'sine', gain: 0.76 },
+              { mult: 2, type: 'sine', gain: 0.22 },
+              { mult: 3, type: 'sine', gain: 0.07 }
+            ]
+          }
         ]
       },
       {
-        freq: saFreq * secondStringRatio * 0.5, // Pa (or Ma)
-        baseGain: 0.28,
-        lfoHz: 0.11,
-        lfoDepth: 0.045,
-        harmonics: [
-          { mult: 1, type: 'sine', gain: 0.8 },
-          { mult: 2, type: 'triangle', gain: 0.2 },
-          { mult: 3, type: 'sine', gain: 0.06 }
-        ]
-      },
-      {
-        freq: saFreq, // Middle Sa
-        baseGain: 0.3,
-        lfoHz: 0.095,
-        lfoDepth: 0.045,
-        harmonics: [
-          { mult: 1, type: 'sine', gain: 0.76 },
-          { mult: 2, type: 'sine', gain: 0.22 },
-          { mult: 3, type: 'sine', gain: 0.07 }
-        ]
-      },
-      {
-        freq: saFreq * 1.0018, // Soft sympathetic shimmer paired with Sa
-        baseGain: 0.14,
-        lfoHz: 0.07,
-        lfoDepth: 0.035,
-        harmonics: [
-          { mult: 1, type: 'sine', gain: 0.82 },
-          { mult: 2, type: 'sine', gain: 0.18 }
+        pan: 0.35,
+        startDelay: 0.75, // Gentle phase offset so the two tamburas swell out of sync
+        fadeIn: 2.3,
+        setGain: 0.62,
+        filterBase: 1240,
+        filterLfoHz: 0.047, // Different breathing period for organic interplay
+        filterLfoDepth: 340,
+        voices: [
+          {
+            freq: saFreq * secondStringRatio * 0.5 * 1.0014, // Offset Pa shimmer
+            baseGain: 0.26,
+            lfoHz: 0.071,
+            lfoDepth: 0.05,
+            harmonics: [
+              { mult: 1, type: 'sine', gain: 0.78 },
+              { mult: 2, type: 'sine', gain: 0.22 }
+            ]
+          },
+          {
+            freq: saFreq * 1.0019, // Micro-detuned middle Sa
+            baseGain: 0.3,
+            lfoHz: 0.088,
+            lfoDepth: 0.05,
+            harmonics: [
+              { mult: 1, type: 'sine', gain: 0.76 },
+              { mult: 2, type: 'triangle', gain: 0.18 },
+              { mult: 3, type: 'sine', gain: 0.06 }
+            ]
+          },
+          {
+            freq: saFreq * 1.5 * 0.9992, // Gentle upper Pa air
+            baseGain: 0.14,
+            lfoHz: 0.063,
+            lfoDepth: 0.04,
+            harmonics: [
+              { mult: 1, type: 'sine', gain: 0.85 },
+              { mult: 2, type: 'sine', gain: 0.15 }
+            ]
+          }
         ]
       }
     ];
 
-    voices.forEach((voice) => {
-      const voiceGain = ctx.createGain();
-      voiceGain.gain.setValueAtTime(voice.baseGain, now);
-      voiceGain.connect(bodyFilter);
+    tamburaSets.forEach((set) => {
+      const startAt = now + set.startDelay;
+      const setBus = ctx.createGain();
+      setBus.gain.setValueAtTime(0.0001, now);
+      setBus.gain.setValueAtTime(0.0001, startAt);
+      setBus.gain.linearRampToValueAtTime(set.setGain, startAt + set.fadeIn);
 
-      const ampLfo = ctx.createOscillator();
-      const ampLfoGain = ctx.createGain();
-      ampLfo.type = 'sine';
-      ampLfo.frequency.setValueAtTime(voice.lfoHz, now);
-      ampLfoGain.gain.setValueAtTime(voice.lfoDepth, now);
-      ampLfo.connect(ampLfoGain);
-      ampLfoGain.connect(voiceGain.gain);
-      ampLfo.start(now);
-      stopNodes.push(ampLfo);
+      const setFilter = ctx.createBiquadFilter();
+      setFilter.type = 'lowpass';
+      setFilter.frequency.setValueAtTime(set.filterBase, now);
+      setFilter.Q.setValueAtTime(0.75, now);
 
-      voice.harmonics.forEach(({ mult, type, gain }) => {
-        const osc = ctx.createOscillator();
-        const hg = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(voice.freq * mult, now);
-        hg.gain.setValueAtTime(gain, now);
-        osc.connect(hg);
-        hg.connect(voiceGain);
-        osc.start(now);
-        stopNodes.push(osc);
+      const filterLfo = ctx.createOscillator();
+      const filterLfoGain = ctx.createGain();
+      filterLfo.type = 'sine';
+      filterLfo.frequency.setValueAtTime(set.filterLfoHz, startAt);
+      filterLfoGain.gain.setValueAtTime(set.filterLfoDepth, startAt);
+      filterLfo.connect(filterLfoGain);
+      filterLfoGain.connect(setFilter.frequency);
+      filterLfo.start(startAt);
+      stopNodes.push(filterLfo);
+
+      setFilter.connect(setBus);
+      connectWithPan(setBus, set.pan, bodyFilter);
+
+      set.voices.forEach((voice) => {
+        const voiceGain = ctx.createGain();
+        voiceGain.gain.setValueAtTime(voice.baseGain, startAt);
+        voiceGain.connect(setFilter);
+
+        const ampLfo = ctx.createOscillator();
+        const ampLfoGain = ctx.createGain();
+        ampLfo.type = 'sine';
+        ampLfo.frequency.setValueAtTime(voice.lfoHz, startAt);
+        ampLfoGain.gain.setValueAtTime(voice.lfoDepth, startAt);
+        ampLfo.connect(ampLfoGain);
+        ampLfoGain.connect(voiceGain.gain);
+        ampLfo.start(startAt);
+        stopNodes.push(ampLfo);
+
+        voice.harmonics.forEach(({ mult, type, gain }) => {
+          const osc = ctx.createOscillator();
+          const hg = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(voice.freq * mult, startAt);
+          hg.gain.setValueAtTime(gain, startAt);
+          osc.connect(hg);
+          hg.connect(voiceGain);
+          osc.start(startAt);
+          stopNodes.push(osc);
+        });
       });
     });
 
