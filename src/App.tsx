@@ -92,22 +92,16 @@ const SWAR_DEVANAGARI: Record<string, string> = {
 
 class IndianClassicalAudioEngine {
   ctx: AudioContext | null;
-  reverbBuffer: AudioBuffer | null;
-  mediaAudioEl: HTMLAudioElement | null;
-  mediaStreamDest: MediaStreamAudioDestinationNode | null;
-  tanpuraNodes: {
-    masterGain: GainNode;
-    stopNodes: AudioNode[];
-    cleanupTimeoutId: ReturnType<typeof setTimeout> | null;
-  } | null;
+  droneAudioEl: HTMLAudioElement | null;
+  droneBlobUrls: Map<string, string>;
+  droneFadeTimer: ReturnType<typeof setInterval> | null;
   isTanpuraPlaying: boolean;
 
   constructor() {
     this.ctx = null;
-    this.reverbBuffer = null;
-    this.mediaAudioEl = null;
-    this.mediaStreamDest = null;
-    this.tanpuraNodes = null;
+    this.droneAudioEl = null;
+    this.droneBlobUrls = new Map();
+    this.droneFadeTimer = null;
     this.isTanpuraPlaying = false;
   }
 
@@ -124,51 +118,216 @@ class IndianClassicalAudioEngine {
     return this.ctx;
   }
 
-  private ensureBackgroundMediaRoute(ctx: AudioContext, masterGain: GainNode): void {
-    // Route live Web Audio through an <audio> element backed by a MediaStream so
-    // mobile OSes keep the drone alive when the screen locks and honor media volume.
-    if (typeof ctx.createMediaStreamDestination !== 'function' || typeof Audio === 'undefined') {
-      masterGain.connect(ctx.destination);
-      return;
+  private buildDualTamburaWavUrl(saFreq: number, secondStringRatio: number): string {
+    const key = `${saFreq.toFixed(2)}:${secondStringRatio.toFixed(4)}`;
+    const existing = this.droneBlobUrls.get(key);
+    if (existing) return existing;
+
+    // 16-second seamless stereo 16-bit PCM WAV (integer cycles = zero-click loop)
+    const sampleRate = 24000;
+    const durationSec = 16;
+    const numSamples = sampleRate * durationSec;
+    const left = new Float32Array(numSamples);
+    const right = new Float32Array(numSamples);
+
+    const quantizeHz = (hz: number) => Math.max(1, Math.round(hz * durationSec)) / durationSec;
+    const twoPi = Math.PI * 2;
+
+    // Two stereo-panned, phase-offset tamburas with gentle beating shimmer:
+    // Set 1 (left): Warm grounded Kharaj Sa – Low Pa – Middle Sa
+    // Set 2 (right): Offset, subtly detuned Pa – Middle Sa – Upper Pa air
+    const voices: Array<{
+      freq: number;
+      amp: number;
+      pan: number; // -1 (left) to +1 (right)
+      phase: number;
+      lfoCycles: number;
+      lfoPhase: number;
+      lfoDepth: number;
+      harmonics: Array<[number, number]>; // [multiplier, relativeGain]
+    }> = [
+      // --- Tambura 1 (Left-biased) ---
+      {
+        freq: quantizeHz(saFreq * 0.5), // Kharaj Sa
+        amp: 0.24,
+        pan: -0.38,
+        phase: 0,
+        lfoCycles: 1,
+        lfoPhase: 0,
+        lfoDepth: 0.16,
+        harmonics: [
+          [1, 0.8],
+          [2, 0.22],
+          [3, 0.08]
+        ]
+      },
+      {
+        freq: quantizeHz(saFreq * secondStringRatio * 0.5), // Low Pa
+        amp: 0.16,
+        pan: -0.32,
+        phase: 0.7,
+        lfoCycles: 2,
+        lfoPhase: 1.1,
+        lfoDepth: 0.15,
+        harmonics: [
+          [1, 0.82],
+          [2, 0.19],
+          [3, 0.06]
+        ]
+      },
+      {
+        freq: quantizeHz(saFreq), // Middle Sa
+        amp: 0.15,
+        pan: -0.4,
+        phase: 1.3,
+        lfoCycles: 1,
+        lfoPhase: 2.4,
+        lfoDepth: 0.14,
+        harmonics: [
+          [1, 0.78],
+          [2, 0.2],
+          [3, 0.06]
+        ]
+      },
+      // --- Tambura 2 (Right-biased, offset phase & gentle shimmer detune) ---
+      {
+        freq: quantizeHz(saFreq * secondStringRatio * 0.5) + 1 / durationSec, // Shimmer Pa
+        amp: 0.14,
+        pan: 0.36,
+        phase: 2.1,
+        lfoCycles: 1,
+        lfoPhase: Math.PI * 0.65,
+        lfoDepth: 0.22,
+        harmonics: [
+          [1, 0.82],
+          [2, 0.18]
+        ]
+      },
+      {
+        freq: quantizeHz(saFreq) + 2 / durationSec, // Shimmer Middle Sa
+        amp: 0.16,
+        pan: 0.4,
+        phase: 3.4,
+        lfoCycles: 2,
+        lfoPhase: Math.PI * 1.15,
+        lfoDepth: 0.2,
+        harmonics: [
+          [1, 0.78],
+          [2, 0.2],
+          [3, 0.05]
+        ]
+      },
+      {
+        freq: quantizeHz(saFreq * 1.5) - 1 / durationSec, // Airy upper Pa
+        amp: 0.08,
+        pan: 0.32,
+        phase: 4.5,
+        lfoCycles: 1,
+        lfoPhase: Math.PI * 1.6,
+        lfoDepth: 0.25,
+        harmonics: [
+          [1, 0.88],
+          [2, 0.12]
+        ]
+      }
+    ];
+
+    // Precompute constant-power pan gains and angular speeds
+    const prepared = voices.map((v) => {
+      const panAngle = ((v.pan + 1) * Math.PI) / 4;
+      return {
+        ...v,
+        omega: twoPi * v.freq,
+        lfoOmega: (twoPi * v.lfoCycles) / durationSec,
+        lGain: Math.cos(panAngle),
+        rGain: Math.sin(panAngle)
+      };
+    });
+
+    for (let i = 0; i < numSamples; i++) {
+      const t = i / sampleRate;
+      let l = 0;
+      let r = 0;
+      for (let v = 0; v < prepared.length; v++) {
+        const pv = prepared[v];
+        const env = pv.amp * (1 + pv.lfoDepth * Math.sin(pv.lfoOmega * t + pv.lfoPhase));
+        let sig = 0;
+        for (let h = 0; h < pv.harmonics.length; h++) {
+          const [mult, gain] = pv.harmonics[h];
+          sig += gain * Math.sin(pv.omega * mult * t + pv.phase);
+        }
+        const sample = sig * env;
+        l += sample * pv.lGain;
+        r += sample * pv.rGain;
+      }
+      // Soft tanh saturation keeps peaks lush and completely clip-free
+      left[i] = Math.tanh(l * 0.95) * 0.72;
+      right[i] = Math.tanh(r * 0.95) * 0.72;
     }
 
-    try {
-      if (!this.mediaStreamDest) {
-        this.mediaStreamDest = ctx.createMediaStreamDestination();
-      }
-      if (!this.mediaAudioEl) {
-        const audioEl = new Audio();
-        audioEl.setAttribute('playsinline', '');
-        audioEl.preload = 'none';
-        audioEl.volume = 1;
-        this.mediaAudioEl = audioEl;
-      }
+    // Encode stereo 16-bit PCM WAV header + interleaved samples
+    const dataBytes = numSamples * 4;
+    const wavBuffer = new ArrayBuffer(44 + dataBytes);
+    const view = new DataView(wavBuffer);
+    const writeStr = (offset: number, s: string) => {
+      for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+    };
 
-      masterGain.connect(this.mediaStreamDest);
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataBytes, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 2, true); // stereo
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 4, true);
+    view.setUint16(32, 4, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, dataBytes, true);
 
-      if (this.mediaAudioEl.srcObject !== this.mediaStreamDest.stream) {
-        this.mediaAudioEl.srcObject = this.mediaStreamDest.stream;
-      }
-
-      const playPromise = this.mediaAudioEl.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          // If the browser blocks MediaStream <audio> playback, fall back cleanly
-          try {
-            masterGain.disconnect(this.mediaStreamDest!);
-          } catch {
-            // Ignore disconnect errors
-          }
-          try {
-            masterGain.connect(ctx.destination);
-          } catch {
-            // Ignore duplicate connect errors
-          }
-        });
-      }
-    } catch {
-      masterGain.connect(ctx.destination);
+    let offset = 44;
+    for (let i = 0; i < numSamples; i++) {
+      const sL = Math.max(-1, Math.min(1, left[i]));
+      const sR = Math.max(-1, Math.min(1, right[i]));
+      view.setInt16(offset, sL < 0 ? sL * 0x8000 : sL * 0x7fff, true);
+      view.setInt16(offset + 2, sR < 0 ? sR * 0x8000 : sR * 0x7fff, true);
+      offset += 4;
     }
+
+    const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+    const url = URL.createObjectURL(blob);
+    this.droneBlobUrls.set(key, url);
+    return url;
+  }
+
+  private clearFadeTimer(): void {
+    if (this.droneFadeTimer) {
+      clearInterval(this.droneFadeTimer);
+      this.droneFadeTimer = null;
+    }
+  }
+
+  private fadeAudioVolume(el: HTMLAudioElement, target: number, durationMs: number, onDone?: () => void): void {
+    this.clearFadeTimer();
+    const steps = 20;
+    const stepMs = Math.max(20, Math.round(durationMs / steps));
+    const start = el.volume;
+    let current = 0;
+    this.droneFadeTimer = setInterval(() => {
+      current++;
+      const ratio = Math.min(1, current / steps);
+      try {
+        el.volume = Math.max(0, Math.min(1, start + (target - start) * ratio));
+      } catch {
+        // Ignore read-only volume (e.g., iOS Safari hardware volume)
+      }
+      if (ratio >= 1) {
+        this.clearFadeTimer();
+        onDone?.();
+      }
+    }, stepMs);
   }
 
   private updateMediaSession(playing: boolean): void {
@@ -176,7 +335,7 @@ class IndianClassicalAudioEngine {
     try {
       if (playing && typeof MediaMetadata !== 'undefined') {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: 'Tanpura Drone (Sa–Pa–Kharaj Sa)',
+          title: 'Dual Tambura Drone (Sa–Pa–Kharaj Sa)',
           artist: 'Swara & Parampara',
           album: 'Continuous Ambient Drone'
         });
@@ -189,267 +348,48 @@ class IndianClassicalAudioEngine {
 
   resumeIfActive(): void {
     if (!this.isTanpuraPlaying) return;
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+    if (this.droneAudioEl && this.droneAudioEl.paused) {
+      this.droneAudioEl.play().catch(() => {});
     }
-    if (this.mediaAudioEl && this.mediaAudioEl.paused) {
-      this.mediaAudioEl.play().catch(() => {});
-    }
-  }
-
-  getReverbBuffer(ctx: AudioContext): AudioBuffer {
-    if (this.reverbBuffer && this.reverbBuffer.sampleRate === ctx.sampleRate) {
-      return this.reverbBuffer;
-    }
-    const duration = 2.6;
-    const length = Math.floor(ctx.sampleRate * duration);
-    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data = buffer.getChannelData(ch);
-      let seed = ch === 0 ? 1337 : 7331;
-      for (let i = 0; i < length; i++) {
-        // Deterministic LCG noise shaped with a smooth hall decay
-        seed = (seed * 16807) % 2147483647;
-        const white = (seed / 2147483647) * 2 - 1;
-        const t = i / length;
-        const env = Math.pow(1 - t, 2.8) * Math.min(1, i / (ctx.sampleRate * 0.04));
-        data[i] = white * env * 0.32;
-      }
-    }
-    this.reverbBuffer = buffer;
-    return buffer;
   }
 
   toggleTanpura(saFreq = SA_FREQ, secondStringRatio = 1.5): boolean {
-    const ctx = this.ensureContext();
     if (this.isTanpuraPlaying) {
       this.stopTanpura();
       return false;
     }
 
-    // Cancel any lingering teardown from a previous stop
-    if (this.tanpuraNodes?.cleanupTimeoutId) {
-      clearTimeout(this.tanpuraNodes.cleanupTimeoutId);
-      try {
-        this.tanpuraNodes.masterGain.disconnect();
-      } catch {
-        // Ignore already-disconnected nodes
-      }
-      this.tanpuraNodes = null;
+    const url = this.buildDualTamburaWavUrl(saFreq, secondStringRatio);
+    if (!this.droneAudioEl) {
+      const audioEl = new Audio();
+      audioEl.loop = true;
+      audioEl.preload = 'auto';
+      audioEl.setAttribute('playsinline', '');
+      this.droneAudioEl = audioEl;
     }
 
-    const now = ctx.currentTime;
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.0001, now);
-    // Feather-soft swell into the continuous drone (no heavy start)
-    masterGain.gain.linearRampToValueAtTime(0.24, now + 1.8);
-    this.ensureBackgroundMediaRoute(ctx, masterGain);
+    const el = this.droneAudioEl;
+    if (el.src !== url) {
+      el.src = url;
+    }
 
-    // Subtle acoustic room halo
-    const dryGain = ctx.createGain();
-    dryGain.gain.setValueAtTime(0.76, now);
-    dryGain.connect(masterGain);
-
-    const convolver = ctx.createConvolver();
-    convolver.buffer = this.getReverbBuffer(ctx);
-    const wetFilter = ctx.createBiquadFilter();
-    wetFilter.type = 'lowpass';
-    wetFilter.frequency.setValueAtTime(1600, now);
-    const wetGain = ctx.createGain();
-    wetGain.gain.setValueAtTime(0.32, now);
-    convolver.connect(wetFilter);
-    wetFilter.connect(wetGain);
-    wetGain.connect(masterGain);
-
-    // Warm, gently breathing low-pass body filter
-    const bodyFilter = ctx.createBiquadFilter();
-    bodyFilter.type = 'lowpass';
-    bodyFilter.frequency.setValueAtTime(1020, now);
-    bodyFilter.Q.setValueAtTime(0.7, now);
-    bodyFilter.connect(dryGain);
-    bodyFilter.connect(convolver);
-
-    const stopNodes: AudioNode[] = [];
-
-    // Helper to attach optional stereo panning (graceful fallback on older browsers)
-    const connectWithPan = (source: AudioNode, panValue: number, dest: AudioNode) => {
-      if (typeof ctx.createStereoPanner === 'function') {
-        const panner = ctx.createStereoPanner();
-        panner.pan.setValueAtTime(panValue, now);
-        source.connect(panner);
-        panner.connect(dest);
-      } else {
-        source.connect(dest);
-      }
-    };
-
-    // Two distinct, offset tamburas weaving in stereo space:
-    // Set 1 (left-biased): Warm, grounded Kharaj Sa – Pa – Sa
-    // Set 2 (right-biased): Slightly higher, micro-detuned & offset Pa – Sa – Sa′
-    const tamburaSets: Array<{
-      pan: number;
-      startDelay: number;
-      fadeIn: number;
-      setGain: number;
-      filterBase: number;
-      filterLfoHz: number;
-      filterLfoDepth: number;
-      voices: Array<{
-        freq: number;
-        baseGain: number;
-        lfoHz: number;
-        lfoDepth: number;
-        harmonics: Array<{ mult: number; type: OscillatorType; gain: number }>;
-      }>;
-    }> = [
-      {
-        pan: -0.35,
-        startDelay: 0,
-        fadeIn: 1.8,
-        setGain: 0.72,
-        filterBase: 980,
-        filterLfoHz: 0.062,
-        filterLfoDepth: 260,
-        voices: [
-          {
-            freq: saFreq * 0.5, // Kharaj Sa
-            baseGain: 0.44,
-            lfoHz: 0.08,
-            lfoDepth: 0.055,
-            harmonics: [
-              { mult: 1, type: 'sine', gain: 0.78 },
-              { mult: 2, type: 'triangle', gain: 0.22 },
-              { mult: 3, type: 'sine', gain: 0.08 }
-            ]
-          },
-          {
-            freq: saFreq * secondStringRatio * 0.5, // Low Pa
-            baseGain: 0.28,
-            lfoHz: 0.11,
-            lfoDepth: 0.045,
-            harmonics: [
-              { mult: 1, type: 'sine', gain: 0.8 },
-              { mult: 2, type: 'triangle', gain: 0.2 },
-              { mult: 3, type: 'sine', gain: 0.06 }
-            ]
-          },
-          {
-            freq: saFreq, // Middle Sa
-            baseGain: 0.28,
-            lfoHz: 0.095,
-            lfoDepth: 0.045,
-            harmonics: [
-              { mult: 1, type: 'sine', gain: 0.76 },
-              { mult: 2, type: 'sine', gain: 0.22 },
-              { mult: 3, type: 'sine', gain: 0.07 }
-            ]
-          }
-        ]
-      },
-      {
-        pan: 0.35,
-        startDelay: 0.75, // Gentle phase offset so the two tamburas swell out of sync
-        fadeIn: 2.3,
-        setGain: 0.62,
-        filterBase: 1240,
-        filterLfoHz: 0.047, // Different breathing period for organic interplay
-        filterLfoDepth: 340,
-        voices: [
-          {
-            freq: saFreq * secondStringRatio * 0.5 * 1.0014, // Offset Pa shimmer
-            baseGain: 0.26,
-            lfoHz: 0.071,
-            lfoDepth: 0.05,
-            harmonics: [
-              { mult: 1, type: 'sine', gain: 0.78 },
-              { mult: 2, type: 'sine', gain: 0.22 }
-            ]
-          },
-          {
-            freq: saFreq * 1.0019, // Micro-detuned middle Sa
-            baseGain: 0.3,
-            lfoHz: 0.088,
-            lfoDepth: 0.05,
-            harmonics: [
-              { mult: 1, type: 'sine', gain: 0.76 },
-              { mult: 2, type: 'triangle', gain: 0.18 },
-              { mult: 3, type: 'sine', gain: 0.06 }
-            ]
-          },
-          {
-            freq: saFreq * 1.5 * 0.9992, // Gentle upper Pa air
-            baseGain: 0.14,
-            lfoHz: 0.063,
-            lfoDepth: 0.04,
-            harmonics: [
-              { mult: 1, type: 'sine', gain: 0.85 },
-              { mult: 2, type: 'sine', gain: 0.15 }
-            ]
-          }
-        ]
-      }
-    ];
-
-    tamburaSets.forEach((set) => {
-      const startAt = now + set.startDelay;
-      const setBus = ctx.createGain();
-      setBus.gain.setValueAtTime(0.0001, now);
-      setBus.gain.setValueAtTime(0.0001, startAt);
-      setBus.gain.linearRampToValueAtTime(set.setGain, startAt + set.fadeIn);
-
-      const setFilter = ctx.createBiquadFilter();
-      setFilter.type = 'lowpass';
-      setFilter.frequency.setValueAtTime(set.filterBase, now);
-      setFilter.Q.setValueAtTime(0.75, now);
-
-      const filterLfo = ctx.createOscillator();
-      const filterLfoGain = ctx.createGain();
-      filterLfo.type = 'sine';
-      filterLfo.frequency.setValueAtTime(set.filterLfoHz, startAt);
-      filterLfoGain.gain.setValueAtTime(set.filterLfoDepth, startAt);
-      filterLfo.connect(filterLfoGain);
-      filterLfoGain.connect(setFilter.frequency);
-      filterLfo.start(startAt);
-      stopNodes.push(filterLfo);
-
-      setFilter.connect(setBus);
-      connectWithPan(setBus, set.pan, bodyFilter);
-
-      set.voices.forEach((voice) => {
-        const voiceGain = ctx.createGain();
-        voiceGain.gain.setValueAtTime(voice.baseGain, startAt);
-        voiceGain.connect(setFilter);
-
-        const ampLfo = ctx.createOscillator();
-        const ampLfoGain = ctx.createGain();
-        ampLfo.type = 'sine';
-        ampLfo.frequency.setValueAtTime(voice.lfoHz, startAt);
-        ampLfoGain.gain.setValueAtTime(voice.lfoDepth, startAt);
-        ampLfo.connect(ampLfoGain);
-        ampLfoGain.connect(voiceGain.gain);
-        ampLfo.start(startAt);
-        stopNodes.push(ampLfo);
-
-        voice.harmonics.forEach(({ mult, type, gain }) => {
-          const osc = ctx.createOscillator();
-          const hg = ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(voice.freq * mult, startAt);
-          hg.gain.setValueAtTime(gain, startAt);
-          osc.connect(hg);
-          hg.connect(voiceGain);
-          osc.start(startAt);
-          stopNodes.push(osc);
-        });
-      });
-    });
+    this.clearFadeTimer();
+    try {
+      el.volume = 0.02;
+    } catch {
+      // Ignore read-only volume on iOS Safari
+    }
 
     this.isTanpuraPlaying = true;
-    this.tanpuraNodes = {
-      masterGain,
-      stopNodes,
-      cleanupTimeoutId: null
-    };
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        this.isTanpuraPlaying = false;
+        this.updateMediaSession(false);
+      });
+    }
+
+    this.fadeAudioVolume(el, 0.85, 1300);
     this.updateMediaSession(true);
     return true;
   }
@@ -457,42 +397,14 @@ class IndianClassicalAudioEngine {
   stopTanpura(): void {
     this.isTanpuraPlaying = false;
     this.updateMediaSession(false);
-    const nodes = this.tanpuraNodes;
-    if (!nodes) return;
+    const el = this.droneAudioEl;
+    if (!el) return;
 
-    if (this.ctx) {
-      const t = this.ctx.currentTime;
-      try {
-        nodes.masterGain.gain.cancelScheduledValues(t);
-        nodes.masterGain.gain.setValueAtTime(Math.max(0.0001, nodes.masterGain.gain.value), t);
-        nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
-      } catch {
-        // Ignore AudioParam scheduling edge cases during rapid toggles
+    this.fadeAudioVolume(el, 0, 1100, () => {
+      if (!this.isTanpuraPlaying) {
+        el.pause();
       }
-      nodes.stopNodes.forEach((n) => {
-        try {
-          if ('stop' in n && typeof (n as OscillatorNode).stop === 'function') {
-            (n as OscillatorNode).stop(t + 1.95);
-          }
-        } catch {
-          // Ignore already-stopped nodes
-        }
-      });
-    }
-
-    nodes.cleanupTimeoutId = setTimeout(() => {
-      try {
-        nodes.masterGain.disconnect();
-      } catch {
-        // Ignore already-disconnected nodes
-      }
-      if (this.mediaAudioEl && !this.isTanpuraPlaying) {
-        this.mediaAudioEl.pause();
-      }
-      if (this.tanpuraNodes === nodes) {
-        this.tanpuraNodes = null;
-      }
-    }, 2100);
+    });
   }
 
   playSwar(
@@ -1594,6 +1506,7 @@ export default function App() {
 
   // Dossier Sub-tabs: 'overview' | 'lineage' | 'studio'
   const [detailTab, setDetailTab] = useState('overview');
+  const [isMobileDossierOpen, setIsMobileDossierOpen] = useState(false);
   const [showMuseumPhotos, setShowMuseumPhotos] = useState(true);
 
   // Connectivity & Backup UI Feedback
@@ -1878,17 +1791,29 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isAddModalOpen]);
 
+  const rosterSectionRef = useRef<HTMLElement | null>(null);
   const dossierSectionRef = useRef<HTMLElement | null>(null);
   const handleSelectArtist = (id: string) => {
     stopTaalPlayback();
     clearArohaTimeouts();
     setConfirmDeleteId(null);
     setSelectedArtistId(id);
+    setIsMobileDossierOpen(true);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       requestAnimationFrame(() => {
-        dossierSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     }
+  };
+
+  const handleCloseMobileDossier = () => {
+    stopTaalPlayback();
+    clearArohaTimeouts();
+    setConfirmDeleteId(null);
+    setIsMobileDossierOpen(false);
+    requestAnimationFrame(() => {
+      rosterSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const flashBackupFeedback = (msg: string) => {
@@ -2623,16 +2548,22 @@ export default function App() {
           {/* Two-Column Gallery & Deep-Dive Dossier Stage */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* LEFT COLUMN: Gallery Roster of Master Musicians */}
-            <aside className="lg:col-span-4 space-y-3">
+            <aside
+              ref={rosterSectionRef}
+              className={`lg:col-span-4 space-y-3 scroll-mt-24 ${
+                isMobileDossierOpen ? 'hidden lg:block' : 'block'
+              }`}
+            >
               <div className="flex items-center justify-between px-1">
                 <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-[#FBBF24]">
                   Gallery of Maestros ({filteredMusicians.length})
                 </h2>
                 <button
+                  type="button"
                   onClick={handleOpenAddModal}
                   className="text-xs font-semibold text-[#FDE68A] hover:text-[#FB923C] flex items-center gap-1 transition cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Photo
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Add Photo
                 </button>
               </div>
 
@@ -2640,6 +2571,7 @@ export default function App() {
                 <div className="bg-[#23182B] rounded-2xl p-6 border border-[#C084FC]/55 text-center space-y-2">
                   <p className="text-sm font-medium text-[#FAF3E6]">No maestros match those filters.</p>
                   <button
+                    type="button"
                     onClick={() => {
                       setTraditionFilter('All');
                       setFamilyFilter('All');
@@ -2654,7 +2586,7 @@ export default function App() {
                 <div
                   role="list"
                   aria-label="Master musicians roster"
-                  className="space-y-2.5 max-h-[38vh] lg:max-h-[78vh] overflow-y-auto pr-1"
+                  className="space-y-2.5 lg:max-h-[78vh] lg:overflow-y-auto lg:pr-1"
                 >
                   {filteredMusicians.map((artist) => {
                     const isSelected = artist.id === selectedArtist.id;
@@ -2723,7 +2655,9 @@ export default function App() {
             <section
               ref={dossierSectionRef}
               aria-label={`Dossier for ${selectedArtist.name}`}
-              className="lg:col-span-8 bg-[#1E1619]/95 backdrop-blur-md rounded-3xl border-2 border-[#F59E0B]/60 shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden relative scroll-mt-24"
+              className={`lg:col-span-8 bg-[#1E1619]/95 backdrop-blur-md rounded-3xl border-2 border-[#F59E0B]/60 shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden relative scroll-mt-24 ${
+                isMobileDossierOpen ? 'block' : 'hidden lg:block'
+              }`}
             >
               {/* Ornate Corner Filigree */}
               <MandalaCorner className="w-16 h-16 absolute top-0 left-0 pointer-events-none" />
@@ -2736,6 +2670,26 @@ export default function App() {
                   background: `radial-gradient(circle at 85% 20%, ${selectedArtist.accentColor}40 0%, transparent 58%), linear-gradient(135deg, #331B1A 0%, #24182B 55%, #1E1619 100%)`
                 }}
               >
+                {/* Mobile Back / Close Affordance */}
+                <div className="lg:hidden flex items-center justify-between gap-2 pb-4 mb-4 border-b border-[#F59E0B]/35">
+                  <button
+                    type="button"
+                    onClick={handleCloseMobileDossier}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2A2033] hover:bg-[#3A2D46] text-[#FEF3C7] border border-[#F59E0B]/65 text-xs font-bold transition cursor-pointer"
+                  >
+                    <span aria-hidden="true">←</span>
+                    Back to Artists
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCloseMobileDossier}
+                    aria-label="Close artist dossier"
+                    className="p-2 rounded-xl bg-[#2A2033] hover:bg-[#3A2D46] text-[#FEF3C7] border border-[#C084FC]/60 transition cursor-pointer"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+
                 <div className="flex flex-col sm:flex-row sm:items-center gap-6">
                   <JharokhaPortrait
                     type={selectedArtist.portraitSvgType}
@@ -3781,6 +3735,7 @@ export default function App() {
                                   setSelectedArtistId(found.id);
                                   setActiveMode('learn');
                                   setDetailTab('overview');
+                                  setIsMobileDossierOpen(true);
                                 }
                               }}
                               className="px-3 py-1 rounded-xl bg-black/35 hover:bg-[#FBBF24] hover:text-[#120C0A] text-[#FEF3C7] border border-[#FBBF24]/65 text-xs font-semibold transition cursor-pointer"
