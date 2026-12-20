@@ -2274,7 +2274,7 @@ export default function App() {
   const studiedCount = Object.values(studiedIds).filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-[#120D0A] text-[#F5EBDC] selection:bg-amber-500/30 selection:text-amber-100 relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#120D0A] text-[#F5EBDC] selection:bg-amber-500/30 selection:text-amber-100 relative overflow-x-clip">
       {/* Skip link for keyboard & screen-reader users */}
       <a href="#main-content" className="skip-link">
         Skip to main content
@@ -2576,7 +2576,7 @@ export default function App() {
             {/* LEFT COLUMN: Gallery Roster of Master Musicians */}
             <aside
               ref={rosterSectionRef}
-              className={`lg:col-span-4 space-y-3 scroll-mt-24 ${
+              className={`lg:col-span-4 lg:sticky lg:top-[104px] lg:self-start space-y-3 scroll-mt-24 ${
                 isMobileDossierOpen ? 'hidden lg:block' : 'block'
               }`}
             >
@@ -2612,7 +2612,7 @@ export default function App() {
                 <div
                   role="list"
                   aria-label="Master musicians roster"
-                  className="space-y-2.5 lg:max-h-[78vh] lg:overflow-y-auto lg:pr-1"
+                  className="space-y-2.5 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:pr-1.5 lg:pb-4"
                 >
                   {filteredMusicians.map((artist) => {
                     const isSelected = artist.id === selectedArtist.id;
