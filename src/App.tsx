@@ -35,6 +35,7 @@ import {
   PRACTICE_QUESTIONS
 } from './data/musicians';
 import type { Musician, SignatureTaal } from './data/musicians';
+import { CLASSIC_RAGAS, CLASSIC_TAALS } from './data/catalog';
 
 // ============================================================================
 // 1. MUSICAL THEORY & WEB AUDIO SYNTHESIS ENGINE (TANPURA, RAGA SWARS, TAAL)
@@ -2279,6 +2280,15 @@ export default function App() {
         });
       }
     });
+    CLASSIC_RAGAS.forEach((raga) => {
+      if (!byName.has(raga.name)) {
+        byName.set(raga.name, {
+          raga,
+          defaultTimbre: 'sitar',
+          artists: []
+        });
+      }
+    });
     return Array.from(byName.values()).sort((a, b) => a.raga.name.localeCompare(b.raga.name));
   }, [musicians]);
 
@@ -2292,6 +2302,14 @@ export default function App() {
         byName.set(m.signatureTaal.name, {
           taal: m.signatureTaal,
           artists: [m]
+        });
+      }
+    });
+    CLASSIC_TAALS.forEach((taal) => {
+      if (!byName.has(taal.name)) {
+        byName.set(taal.name, {
+          taal,
+          artists: []
         });
       }
     });
@@ -4079,20 +4097,28 @@ export default function App() {
                 ))}
               </select>
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[10px] text-[#E5D3BD]">Featured by:</span>
-                {activeRagaEntry.artists.slice(0, 3).map((artist) => (
-                  <button
-                    key={artist.id}
-                    type="button"
-                    onClick={() => handleOpenArtistDossier(artist.id)}
-                    className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112] hover:bg-[#5C2C10] text-[#FDE68A] border border-[#F59E0B]/55 transition cursor-pointer"
-                  >
-                    {artist.name}
-                  </button>
-                ))}
-                {activeRagaEntry.artists.length > 3 && (
-                  <span className="text-[10px] text-[#DFCBB5]">
-                    +{activeRagaEntry.artists.length - 3} more
+                {activeRagaEntry.artists.length > 0 ? (
+                  <>
+                    <span className="text-[10px] text-[#E5D3BD]">Featured by:</span>
+                    {activeRagaEntry.artists.slice(0, 3).map((artist) => (
+                      <button
+                        key={artist.id}
+                        type="button"
+                        onClick={() => handleOpenArtistDossier(artist.id)}
+                        className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112] hover:bg-[#5C2C10] text-[#FDE68A] border border-[#F59E0B]/55 transition cursor-pointer"
+                      >
+                        {artist.name}
+                      </button>
+                    ))}
+                    {activeRagaEntry.artists.length > 3 && (
+                      <span className="text-[10px] text-[#DFCBB5]">
+                        +{activeRagaEntry.artists.length - 3} more
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112]/70 text-[#FDE68A]/90 border border-[#F59E0B]/40">
+                    Essential classical repertoire
                   </span>
                 )}
               </div>
@@ -4121,20 +4147,28 @@ export default function App() {
                 ))}
               </select>
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[10px] text-[#C7D2FE]">Featured by:</span>
-                {activeTaalEntry.artists.slice(0, 3).map((artist) => (
-                  <button
-                    key={artist.id}
-                    type="button"
-                    onClick={() => handleOpenArtistDossier(artist.id)}
-                    className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343] hover:bg-[#37306B] text-[#E0E7FF] border border-[#818CF8]/60 transition cursor-pointer"
-                  >
-                    {artist.name}
-                  </button>
-                ))}
-                {activeTaalEntry.artists.length > 3 && (
-                  <span className="text-[10px] text-[#C7D2FE]">
-                    +{activeTaalEntry.artists.length - 3} more
+                {activeTaalEntry.artists.length > 0 ? (
+                  <>
+                    <span className="text-[10px] text-[#C7D2FE]">Featured by:</span>
+                    {activeTaalEntry.artists.slice(0, 3).map((artist) => (
+                      <button
+                        key={artist.id}
+                        type="button"
+                        onClick={() => handleOpenArtistDossier(artist.id)}
+                        className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343] hover:bg-[#37306B] text-[#E0E7FF] border border-[#818CF8]/60 transition cursor-pointer"
+                      >
+                        {artist.name}
+                      </button>
+                    ))}
+                    {activeTaalEntry.artists.length > 3 && (
+                      <span className="text-[10px] text-[#C7D2FE]">
+                        +{activeTaalEntry.artists.length - 3} more
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343]/70 text-[#E0E7FF]/90 border border-[#818CF8]/45">
+                    Essential classical repertoire
                   </span>
                 )}
               </div>
