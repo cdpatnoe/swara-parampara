@@ -4645,7 +4645,51 @@ export default function App() {
               </div>
 
           {/* 2. Circular Taal Avartan Wheel + Tabla Bol Synthesizer — Deep Royal Indigo */}
-          <div className="rounded-2xl border-2 border-[#818CF8]/75 bg-[#1A1A36] p-4 sm:p-6 shadow-lg">
+          <div className="rounded-2xl border-2 border-[#818CF8]/75 bg-[#1A1A36] p-5 sm:p-6 space-y-5 shadow-lg">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#5EEAD4]">
+                  Cyclical Rhythm (Taal Avartan)
+                </span>
+                <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-white">
+                  {activeTaal.name}
+                </h3>
+                <p className="text-xs text-[#C7D2FE] mt-0.5">
+                  <strong className="text-[#5EEAD4]">Divisions:</strong> {activeTaal.divisions} •{' '}
+                  <strong className="text-[#5EEAD4]">Cycle:</strong> {activeTaal.bols.length} matras
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleToggleTanpura}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    tanpuraActive
+                      ? 'bg-[#BE123C] text-white border-[#FDE047]'
+                      : 'bg-[#272343] text-[#E0E7FF] border-[#818CF8]/70 hover:bg-[#37306B]'
+                  }`}
+                >
+                  <Disc className={`w-4 h-4 ${tanpuraActive ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  {tanpuraActive ? 'Stop Tanpura' : 'Tanpura Drone'}
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={taalPlaying}
+                  onClick={toggleTaalPlayback}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-md cursor-pointer ${
+                    taalPlaying
+                      ? 'bg-[#BE123C] text-white border border-[#FDE047]'
+                      : 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] hover:brightness-110'
+                  }`}
+                >
+                  {taalPlaying ? <Pause className="w-4 h-4" aria-hidden="true" /> : <Play className="w-4 h-4" aria-hidden="true" />}
+                  {taalPlaying ? 'Stop Cycle' : 'Spin Taal Wheel'}
+                </button>
+              </div>
+            </div>
+
             <div className="flex flex-col lg:flex-row items-center gap-6">
               {/* Left: Interactive Circular Wheel */}
               <div className="shrink-0 w-full lg:w-auto">
@@ -4662,17 +4706,9 @@ export default function App() {
 
               {/* Right: Taal Controls & Legend */}
               <div className="flex-1 space-y-4 w-full min-w-0">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#5EEAD4]">
-                    Cyclical Rhythm (Taal Avartan)
-                  </span>
-                  <h3 className="font-editorial text-2xl font-bold text-white">
-                    {activeTaal.name}
-                  </h3>
-                  <p className="text-xs text-[#E0E7FF] mt-1 leading-relaxed">
-                    In Indian classical music, rhythm moves in a closed circle (<em>Avartan</em>) rather than a linear bar. Tap any beat around the wheel, follow the <strong>Kriya</strong> hand-counting guide below, or press Play.
-                  </p>
-                </div>
+                <p className="text-xs text-[#E0E7FF] leading-relaxed">
+                  In Indian classical music, rhythm moves in a closed circle (<em>Avartan</em>) rather than a linear bar. Tap any beat around the wheel, follow the <strong>Kriya</strong> hand-counting guide below, or press <strong>Spin Taal Wheel</strong> above.
+                </p>
 
                 {/* Legend Badges */}
                 <div className="flex flex-wrap gap-2 text-[11px]">
@@ -4796,10 +4832,10 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Tempo & Play Controls — Brass Gold */}
-                <div className="p-4 rounded-2xl bg-[#2E230E] border-2 border-[#FBBF24]/70 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 text-xs text-[#FEF3C7]">
-                    <label htmlFor="taal-tempo-slider" className="font-semibold">
+                {/* Laya (Tempo) Control — Brass Gold */}
+                <div className="p-3.5 rounded-2xl bg-[#2E230E] border-2 border-[#FBBF24]/70 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 text-xs text-[#FEF3C7] w-full sm:w-auto">
+                    <label htmlFor="taal-tempo-slider" className="font-semibold whitespace-nowrap">
                       Laya (Tempo):
                     </label>
                     <input
@@ -4810,26 +4846,12 @@ export default function App() {
                       value={taalTempo}
                       aria-valuetext={`${taalTempo} beats per minute`}
                       onChange={(e) => setTaalTempo(Number(e.target.value))}
-                      className="w-28 sm:w-24 accent-[#FBBF24] cursor-pointer"
+                      className="flex-1 sm:w-44 accent-[#FBBF24] cursor-pointer"
                     />
-                    <span className="font-mono font-bold text-[#FDE047] min-w-[54px]">
+                    <span className="font-mono font-bold text-[#FDE047] min-w-[54px] text-right">
                       {taalTempo} BPM
                     </span>
                   </div>
-
-                  <button
-                    type="button"
-                    aria-pressed={taalPlaying}
-                    onClick={toggleTaalPlayback}
-                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-md cursor-pointer ${
-                      taalPlaying
-                        ? 'bg-[#BE123C] text-white border border-[#FDE047]'
-                        : 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A]'
-                    }`}
-                  >
-                    {taalPlaying ? <Pause className="w-4 h-4" aria-hidden="true" /> : <Play className="w-4 h-4" aria-hidden="true" />}
-                    {taalPlaying ? 'Stop Cycle' : 'Spin Taal Wheel'}
-                  </button>
                 </div>
               </div>
             </div>
