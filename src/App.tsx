@@ -2730,7 +2730,7 @@ export default function App() {
     stopTaalPlayback();
     setSelectedRagaName(artist.signatureRaga.name);
     setSelectedTaalName(artist.signatureTaal.name);
-    setStudioTimbre(artist.timbre === 'vocal' ? 'sitar' : artist.timbre);
+    setStudioTimbre(artist.timbre);
     setActiveMode('studio');
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4153,7 +4153,7 @@ export default function App() {
                       clearArohaTimeouts();
                       setSelectedRagaName(e.target.value);
                       const found = ragaCatalog.find((entry) => entry.raga.name === e.target.value);
-                      if (found) setStudioTimbre(found.defaultTimbre === 'vocal' ? 'sitar' : found.defaultTimbre);
+                      if (found) setStudioTimbre(found.defaultTimbre);
                     }}
                     className="w-full rounded-xl bg-[#2A1812] border border-[#F59E0B]/70 px-3 py-2.5 text-sm font-semibold text-[#FDF6EA] cursor-pointer"
                   >
@@ -4191,36 +4191,20 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="studio-timbre-select"
-                    className="block text-[11px] font-bold uppercase tracking-wider text-[#FDE047]"
-                  >
-                    Instrument Voice
-                  </label>
-                  <select
-                    id="studio-timbre-select"
-                    value={studioTimbre}
-                    onChange={(e) => setStudioTimbre(e.target.value)}
-                    className="w-full rounded-xl bg-[#2E230E] border border-[#FBBF24]/70 px-3 py-2.5 text-sm font-semibold text-[#FEF3C7] capitalize cursor-pointer"
-                  >
-                    {[
-                      ['sitar', 'Sitar'],
-                      ['sarod', 'Sarod'],
-                      ['bansuri', 'Bansuri Flute'],
-                      ['violin', 'Violin'],
-                      ['santoor', 'Santoor'],
-                      ['shehnai', 'Shehnai'],
-                      ['sarangi', 'Sarangi'],
-                      ['percussion', 'Percussion']
-                    ].map(([val, label]) => (
-                      <option key={val} value={val}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[10px] text-[#FDE68A]/85 pt-1">
-                    Play any raga scale with the timbre of your choice.
+                <div className="flex flex-col justify-center gap-2 rounded-xl bg-[#2A1812]/80 border border-[#F59E0B]/40 px-4 py-3">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold uppercase tracking-wider text-[#FDBA74]">
+                      Raga Structure
+                    </span>
+                    <span className="font-mono font-bold text-[#FEF08A]">
+                      {activeRaga.aroha.length} ↑ / {activeRaga.avaroha.length} ↓ swaras
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-white">
+                    Thaat: <span className="text-[#FDE68A]">{activeRaga.thaat}</span>
+                  </p>
+                  <p className="text-[11px] text-[#FDE68A]/85">
+                    Prahar (Time): {activeRaga.timeOfDay}
                   </p>
                 </div>
               </div>
