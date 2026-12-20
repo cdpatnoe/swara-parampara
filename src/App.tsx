@@ -123,14 +123,19 @@ class IndianClassicalAudioEngine {
     const existing = this.droneBlobUrls.get(key);
     if (existing) return existing;
 
-    // 16-second seamless stereo 16-bit PCM WAV (integer cycles = zero-click loop)
-    const sampleRate = 24000;
-    const durationSec = 16;
-    const numSamples = sampleRate * durationSec;
-    const left = new Float32Array(numSamples);
-    const right = new Float32Array(numSamples);
+    // Synthesize a mathematically seamless 16-second exact-cycle stereo core
+    // (highest harmonic is ~1.25 kHz, so 16 kHz gives >6x headroom), then tile
+    // it into a single 4.8-minute WAV so mobile <audio loop> doesn't gap/pop
+    // every 16 seconds.
+    const sampleRate = 16000;
+    const cycleSec = 16;
+    const repeatCount = 18; // 18 * 16s = 288s (4.8 min) continuous gapless playback
+    const cycleSamples = sampleRate * cycleSec;
+    const totalSamples = cycleSamples * repeatCount;
+    const cycleLeft = new Float32Array(cycleSamples);
+    const cycleRight = new Float32Array(cycleSamples);
 
-    const quantizeHz = (hz: number) => Math.max(1, Math.round(hz * durationSec)) / durationSec;
+    const quantizeHz = (hz: number) => Math.max(1, Math.round(hz * cycleSec)) / cycleSec;
     const twoPi = Math.PI * 2;
 
     // Two stereo-panned, phase-offset tamburas with gentle beating shimmer:
@@ -191,7 +196,7 @@ class IndianClassicalAudioEngine {
       },
       // --- Tambura 2 (Right-biased, offset phase & gentle shimmer detune) ---
       {
-        freq: quantizeHz(saFreq * secondStringRatio * 0.5) + 1 / durationSec, // Shimmer Pa
+        freq: quantizeHz(saFreq * secondStringRatio * 0.5) + 1 / cycleSec, // Shimmer Pa
         amp: 0.14,
         pan: 0.36,
         phase: 2.1,
@@ -204,7 +209,7 @@ class IndianClassicalAudioEngine {
         ]
       },
       {
-        freq: quantizeHz(saFreq) + 2 / durationSec, // Shimmer Middle Sa
+        freq: quantizeHz(saFreq) + 2 / cycleSec, // Shimmer Middle Sa
         amp: 0.16,
         pan: 0.4,
         phase: 3.4,
@@ -218,7 +223,7 @@ class IndianClassicalAudioEngine {
         ]
       },
       {
-        freq: quantizeHz(saFreq * 1.5) - 1 / durationSec, // Airy upper Pa
+        freq: quantizeHz(saFreq * 1.5) - 1 / cycleSec, // Airy upper Pa
         amp: 0.08,
         pan: 0.32,
         phase: 4.5,
@@ -238,13 +243,13 @@ class IndianClassicalAudioEngine {
       return {
         ...v,
         omega: twoPi * v.freq,
-        lfoOmega: (twoPi * v.lfoCycles) / durationSec,
+        lfoOmega: (twoPi * v.lfoCycles) / cycleSec,
         lGain: Math.cos(panAngle),
         rGain: Math.sin(panAngle)
       };
     });
 
-    for (let i = 0; i < numSamples; i++) {
+    for (let i = 0; i < cycleSamples; i++) {
       const t = i / sampleRate;
       let l = 0;
       let r = 0;
@@ -261,14 +266,16 @@ class IndianClassicalAudioEngine {
         r += sample * pv.rGain;
       }
       // Soft tanh saturation keeps peaks lush and completely clip-free
-      left[i] = Math.tanh(l * 0.95) * 0.72;
-      right[i] = Math.tanh(r * 0.95) * 0.72;
+      cycleLeft[i] = Math.tanh(l * 0.95) * 0.72;
+      cycleRight[i] = Math.tanh(r * 0.95) * 0.72;
     }
 
-    // Encode stereo 16-bit PCM WAV header + interleaved samples
-    const dataBytes = numSamples * 4;
+    // Encode one exact 16-second stereo PCM block first
+    const cycleBytes = cycleSamples * 4;
+    const dataBytes = totalSamples * 4;
     const wavBuffer = new ArrayBuffer(44 + dataBytes);
     const view = new DataView(wavBuffer);
+    const bytes = new Uint8Array(wavBuffer);
     const writeStr = (offset: number, s: string) => {
       for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
     };
@@ -288,12 +295,31 @@ class IndianClassicalAudioEngine {
     view.setUint32(40, dataBytes, true);
 
     let offset = 44;
-    for (let i = 0; i < numSamples; i++) {
-      const sL = Math.max(-1, Math.min(1, left[i]));
-      const sR = Math.max(-1, Math.min(1, right[i]));
+    for (let i = 0; i < cycleSamples; i++) {
+      const sL = Math.max(-1, Math.min(1, cycleLeft[i]));
+      const sR = Math.max(-1, Math.min(1, cycleRight[i]));
       view.setInt16(offset, sL < 0 ? sL * 0x8000 : sL * 0x7fff, true);
       view.setInt16(offset + 2, sR < 0 ? sR * 0x8000 : sR * 0x7fff, true);
       offset += 4;
+    }
+
+    // Fast-tile the exact-cycle block across the full 4.8-minute buffer
+    for (let r = 1; r < repeatCount; r++) {
+      bytes.copyWithin(44 + r * cycleBytes, 44, 44 + cycleBytes);
+    }
+
+    // Apply a gentle 80ms cosine fade at the very start and very end so
+    // even a browser loop reset at 4:48 lands cleanly on zero with no pop
+    const edgeSamples = Math.floor(sampleRate * 0.08);
+    for (let i = 0; i < edgeSamples; i++) {
+      const gain = 0.5 - 0.5 * Math.cos((Math.PI * i) / edgeSamples);
+      const startOff = 44 + i * 4;
+      view.setInt16(startOff, Math.round(view.getInt16(startOff, true) * gain), true);
+      view.setInt16(startOff + 2, Math.round(view.getInt16(startOff + 2, true) * gain), true);
+
+      const endOff = 44 + (totalSamples - 1 - i) * 4;
+      view.setInt16(endOff, Math.round(view.getInt16(endOff, true) * gain), true);
+      view.setInt16(endOff + 2, Math.round(view.getInt16(endOff + 2, true) * gain), true);
     }
 
     const blob = new Blob([wavBuffer], { type: 'audio/wav' });
