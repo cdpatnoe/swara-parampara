@@ -843,18 +843,21 @@ const JharokhaPortrait = ({
           <circle cx="60" cy="54" r="42" stroke="#D4A349" strokeOpacity="0.16" strokeWidth="1" fill="none" />
           <circle cx="60" cy="54" r="32" stroke="#D4A349" strokeOpacity="0.22" strokeWidth="1" strokeDasharray="3 3" fill="none" />
 
-          {shouldShowImage && customImage ? (
-            <image
-              href={customImage.startsWith('/portraits/') ? `.${customImage}` : customImage}
-              x="10"
-              y="6"
-              width="100"
-              height="124"
-              preserveAspectRatio="xMidYMid slice"
-            />
-          ) : (
-            renderInstrumentGlyph()
-          )}
+          {(() => {
+            const safeHref = shouldShowImage && customImage ? sanitizeImageUrl(customImage) : null;
+            return safeHref ? (
+              <image
+                href={safeHref}
+                x="10"
+                y="6"
+                width="100"
+                height="124"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            ) : (
+              renderInstrumentGlyph()
+            );
+          })()}
         </g>
 
         {/* Inner Gold Leaf Trim */}
@@ -1116,6 +1119,66 @@ const STORAGE_KEYS = {
   customMusicians: 'swara_parampara_custom_musicians_v1'
 } as const;
 
+const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+const isSafeObjectKey = (key: string): boolean => !FORBIDDEN_KEYS.has(key);
+
+const sanitizeImageUrl = (raw: string): string | null => {
+  const value = raw.trim();
+  if (!value) return null;
+  if (value.startsWith('/portraits/') || value.startsWith('./portraits/')) {
+    if (value.includes('..')) return null;
+    return value.startsWith('/portraits/') ? `.${value}` : value;
+  }
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(value)) {
+    return value;
+  }
+  return null;
+};
+
+const isStringArray = (val: unknown): val is string[] =>
+  Array.isArray(val) && val.every((item) => typeof item === 'string');
+
+const isValidMusicianRecord = (val: unknown): val is Musician => {
+  if (!val || typeof val !== 'object') return false;
+  const m = val as Record<string, unknown>;
+  if (
+    typeof m.id !== 'string' ||
+    !m.id.trim() ||
+    !isSafeObjectKey(m.id) ||
+    typeof m.name !== 'string' ||
+    !m.name.trim() ||
+    typeof m.instrument !== 'string' ||
+    typeof m.tradition !== 'string' ||
+    !m.signatureRaga ||
+    typeof m.signatureRaga !== 'object' ||
+    !m.signatureTaal ||
+    typeof m.signatureTaal !== 'object' ||
+    !m.lineage ||
+    typeof m.lineage !== 'object'
+  ) {
+    return false;
+  }
+  const raga = m.signatureRaga as Record<string, unknown>;
+  const taal = m.signatureTaal as Record<string, unknown>;
+  const lineage = m.lineage as Record<string, unknown>;
+  return (
+    isStringArray(raga.aroha) &&
+    isStringArray(raga.avaroha) &&
+    isStringArray(raga.pakad) &&
+    isStringArray(taal.bols) &&
+    isStringArray(taal.markers) &&
+    isStringArray(lineage.disciples) &&
+    isStringArray(lineage.gurubhais) &&
+    Array.isArray(m.biography) &&
+    Array.isArray(m.styleHallmarks) &&
+    Array.isArray(m.listeningGuides)
+  );
+};
+
 const loadStoredJson = <T,>(key: string, fallback: T): T => {
   try {
     const raw = window.localStorage.getItem(key);
@@ -1255,6 +1318,10 @@ export default function App() {
 
   // Add Musician Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const modalDialogRef = useRef<HTMLDivElement | null>(null);
+  const modalFirstInputRef = useRef<HTMLInputElement | null>(null);
+  const lastFocusedElementRef = useRef<HTMLElement | null>(null);
   const [newArtistForm, setNewArtistForm] = useState<{
     name: string;
     honorific: string;
@@ -1364,9 +1431,42 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!isAddModalOpen) return;
+    if (!isAddModalOpen) {
+      if (lastFocusedElementRef.current) {
+        lastFocusedElementRef.current.focus();
+        lastFocusedElementRef.current = null;
+      }
+      return;
+    }
+
+    lastFocusedElementRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    requestAnimationFrame(() => {
+      modalFirstInputRef.current?.focus();
+    });
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsAddModalOpen(false);
+      if (e.key === 'Escape') {
+        setIsAddModalOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && modalDialogRef.current) {
+        const focusable = Array.from(
+          modalDialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -1408,24 +1508,47 @@ export default function App() {
   const handleImportBackup = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_BACKUP_BYTES) {
+      flashBackupFeedback('Backup file too large (max 5 MB)');
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result || '{}')) as {
-          studyNotes?: Record<string, string>;
-          studiedIds?: Record<string, boolean>;
-          customMusicians?: Musician[];
-        };
-        if (parsed.studyNotes && typeof parsed.studyNotes === 'object') {
-          setStudyNotes((prev) => ({ ...prev, ...parsed.studyNotes }));
+        const parsed = JSON.parse(String(reader.result || '{}')) as Record<string, unknown>;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          flashBackupFeedback('Invalid backup file');
+          return;
         }
-        if (parsed.studiedIds && typeof parsed.studiedIds === 'object') {
-          setStudiedIds((prev) => ({ ...prev, ...parsed.studiedIds }));
+        if (parsed.studyNotes && typeof parsed.studyNotes === 'object' && !Array.isArray(parsed.studyNotes)) {
+          const cleanNotes: Record<string, string> = {};
+          for (const [k, v] of Object.entries(parsed.studyNotes as Record<string, unknown>)) {
+            if (isSafeObjectKey(k) && typeof v === 'string') {
+              cleanNotes[k] = v.slice(0, 10000);
+            }
+          }
+          setStudyNotes((prev) => ({ ...prev, ...cleanNotes }));
+        }
+        if (parsed.studiedIds && typeof parsed.studiedIds === 'object' && !Array.isArray(parsed.studiedIds)) {
+          const cleanStudied: Record<string, boolean> = {};
+          for (const [k, v] of Object.entries(parsed.studiedIds as Record<string, unknown>)) {
+            if (isSafeObjectKey(k) && typeof v === 'boolean') {
+              cleanStudied[k] = v;
+            }
+          }
+          setStudiedIds((prev) => ({ ...prev, ...cleanStudied }));
         }
         if (Array.isArray(parsed.customMusicians)) {
+          const importedList: unknown[] = parsed.customMusicians;
           setCustomMusicians((prev) => {
             const existingIds = new Set(prev.map((m) => m.id));
-            const merged = parsed.customMusicians!.filter((m) => m && m.id && !existingIds.has(m.id));
+            const merged = importedList
+              .filter((m): m is Musician => isValidMusicianRecord(m) && !existingIds.has(m.id))
+              .map((m) => ({
+                ...m,
+                customImage: m.customImage ? sanitizeImageUrl(m.customImage) : null
+              }));
             return [...merged, ...prev];
           });
         }
@@ -1610,10 +1733,29 @@ export default function App() {
   const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError(null);
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setUploadError('Please choose a PNG, JPEG, WebP, or GIF image (SVG is disabled for security).');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setUploadError('Image is too large. Please choose a file smaller than 4 MB.');
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      setUploadError('Could not read the selected image file. Please try another file.');
+    };
     reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : null;
-      setNewArtistForm((prev) => ({ ...prev, customImage: result }));
+      const raw = typeof reader.result === 'string' ? reader.result : null;
+      const safe = raw ? sanitizeImageUrl(raw) : null;
+      if (!safe) {
+        setUploadError('Unsupported image format.');
+        return;
+      }
+      setNewArtistForm((prev) => ({ ...prev, customImage: safe }));
     };
     reader.readAsDataURL(file);
   };
@@ -2072,58 +2214,59 @@ export default function App() {
                     const isSelected = artist.id === selectedArtist.id;
                     const isStudied = !!studiedIds[artist.id];
                     return (
-                      <button
-                        key={artist.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => handleSelectArtist(artist.id)}
-                        className={`w-full text-left p-3 rounded-2xl border-2 transition-all flex items-center gap-3.5 relative overflow-hidden cursor-pointer ${
-                          isSelected
-                            ? 'bg-gradient-to-r from-[#3D2212] to-[#2B192E] border-[#FBBF24] shadow-[0_8px_24px_rgba(251,191,36,0.28)]'
-                            : 'bg-[#211714]/95 hover:bg-[#2C1F1A] border-[#D4A349]/45 hover:border-[#FBBF24]/80'
-                        }`}
-                      >
-                        {isSelected && (
-                          <div aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#FDE047] via-[#F97316] to-[#E11D48]" />
-                        )}
-
-                        <JharokhaPortrait
-                          type={artist.portraitSvgType}
-                          customImage={artist.customImage}
-                          name={artist.name}
-                          accentColor={artist.accentColor}
-                          size="sm"
-                          showPhoto={showMuseumPhotos}
-                        />
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full truncate ${getTraditionChipStyle(
-                                artist.tradition
-                              )}`}
-                            >
-                              {artist.tradition} • {artist.instrument}
-                            </span>
-                            {isStudied && (
-                              <span title="Studied" aria-label="Studied" className="shrink-0">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="font-editorial font-bold text-[#FDF6EA] text-lg leading-tight truncate mt-1">
-                            {artist.name}
-                          </h3>
-                          <p className="text-xs text-[#DFCBB5] truncate">{artist.gharana}</p>
-                        </div>
-
-                        <ChevronRight
-                          aria-hidden="true"
-                          className={`w-4 h-4 shrink-0 transition-transform ${
-                            isSelected ? 'text-[#FDE047] translate-x-0.5' : 'text-[#C9B8A3]'
+                      <div key={artist.id} role="listitem">
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => handleSelectArtist(artist.id)}
+                          className={`w-full text-left p-3 rounded-2xl border-2 transition-all flex items-center gap-3.5 relative overflow-hidden cursor-pointer ${
+                            isSelected
+                              ? 'bg-gradient-to-r from-[#3D2212] to-[#2B192E] border-[#FBBF24] shadow-[0_8px_24px_rgba(251,191,36,0.28)]'
+                              : 'bg-[#211714]/95 hover:bg-[#2C1F1A] border-[#D4A349]/45 hover:border-[#FBBF24]/80'
                           }`}
-                        />
-                      </button>
+                        >
+                          {isSelected && (
+                            <div aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#FDE047] via-[#F97316] to-[#E11D48]" />
+                          )}
+
+                          <JharokhaPortrait
+                            type={artist.portraitSvgType}
+                            customImage={artist.customImage}
+                            name={artist.name}
+                            accentColor={artist.accentColor}
+                            size="sm"
+                            showPhoto={showMuseumPhotos}
+                          />
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full truncate ${getTraditionChipStyle(
+                                  artist.tradition
+                                )}`}
+                              >
+                                {artist.tradition} • {artist.instrument}
+                              </span>
+                              {isStudied && (
+                                <span title="Studied" aria-label="Studied" className="shrink-0">
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="font-editorial font-bold text-[#FDF6EA] text-lg leading-tight truncate mt-1">
+                              {artist.name}
+                            </h3>
+                            <p className="text-xs text-[#DFCBB5] truncate">{artist.gharana}</p>
+                          </div>
+
+                          <ChevronRight
+                            aria-hidden="true"
+                            className={`w-4 h-4 shrink-0 transition-transform ${
+                              isSelected ? 'text-[#FDE047] translate-x-0.5' : 'text-[#C9B8A3]'
+                            }`}
+                          />
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -2301,8 +2444,8 @@ export default function App() {
                   {/* Embedded Personal Study Notes Scratchpad — Tulsi Emerald */}
                   <div className="p-5 rounded-2xl bg-[#132920] border-2 border-[#34D399]/65 space-y-3 shadow-md">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-[#A7F3D0] flex items-center gap-1.5">
-                        <FileText className="w-4 h-4 text-[#34D399]" />
+                      <label htmlFor="notes-textarea" className="text-xs font-bold uppercase tracking-wider text-[#A7F3D0] flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-[#34D399]" aria-hidden="true" />
                         Personal Listening &amp; Photo Collection Notes
                       </label>
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -2315,25 +2458,28 @@ export default function App() {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#064E3B] hover:bg-[#065F46] text-[#ECFDF5] border border-[#34D399]/70 font-semibold transition cursor-pointer"
                           title="Export your notes, studied checkmarks, and custom musicians as a JSON backup file"
                         >
-                          <Download className="w-3 h-3" />
+                          <Download className="w-3 h-3" aria-hidden="true" />
                           Export Backup
                         </button>
                         <label
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#064E3B] hover:bg-[#065F46] text-[#A7F3D0] hover:text-white border border-[#34D399]/60 font-semibold transition cursor-pointer"
+                          htmlFor="import-backup-input"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#064E3B] hover:bg-[#065F46] text-[#A7F3D0] hover:text-white border border-[#34D399]/60 font-semibold transition cursor-pointer focus-within:outline-2 focus-within:outline-[#FDE047] focus-within:outline-offset-2"
                           title="Restore notes, studied checkmarks, and custom musicians from a JSON backup file"
                         >
-                          <Upload className="w-3 h-3" />
+                          <Upload className="w-3 h-3" aria-hidden="true" />
                           Import
                           <input
+                            id="import-backup-input"
                             type="file"
-                            accept="application/json"
+                            accept="application/json,.json"
                             onChange={handleImportBackup}
-                            className="hidden"
+                            className="sr-only"
                           />
                         </label>
                       </div>
                     </div>
                     <textarea
+                      id="notes-textarea"
                       rows={3}
                       value={studyNotes[selectedArtist.id] || ''}
                       onChange={(e) =>
@@ -3040,7 +3186,11 @@ export default function App() {
           MODE 2: PARAMPARA & GHARANAS ATLAS
       ==================================================================== */}
       {activeMode === 'lineage' && (
-        <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-ui">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-ui outline-none"
+        >
           <div className="max-w-3xl space-y-2">
             <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#5EEAD4]">
               Architectural Foundations
@@ -3157,7 +3307,11 @@ export default function App() {
           MODE 3: RIYAZ REFLECTION (CALM, OPTIONAL PRACTICE)
       ==================================================================== */}
       {activeMode === 'practice' && (
-        <main className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-ui">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-ui outline-none"
+        >
           <div className="bg-[#1D1833] rounded-3xl p-6 sm:p-8 border-2 border-[#C084FC]/70 shadow-2xl space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#C084FC]/35">
               <div>
@@ -3296,14 +3450,23 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-maestro-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setUploadError(null);
+              setIsAddModalOpen(false);
+            }
+          }}
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto font-ui"
         >
-          <div className="bg-[#1F1729] rounded-3xl max-w-lg w-full border-2 border-[#FBBF24]/80 shadow-2xl overflow-hidden my-8">
+          <div
+            ref={modalDialogRef}
+            className="bg-[#1F1729] rounded-3xl max-w-lg w-full border-2 border-[#FBBF24]/80 shadow-2xl overflow-hidden my-8"
+          >
             <div className="p-5 sm:p-6 bg-[#311C2F] border-b-2 border-[#F59E0B]/50 flex items-center justify-between">
               <div>
-                <h3 id="add-maestro-title" className="font-editorial text-2xl font-bold text-[#FEF3C7]">
+                <h2 id="add-maestro-title" className="font-editorial text-2xl font-bold text-[#FEF3C7]">
                   Add Maestro from Your Photo
-                </h3>
+                </h2>
                 <p className="text-xs text-[#F5D0FE]">
                   Your photo will be framed inside a gold-leaf Jharokha arch in the gallery.
                 </p>
@@ -3311,17 +3474,26 @@ export default function App() {
               <button
                 type="button"
                 aria-label="Close add maestro dialog"
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={() => {
+                  setUploadError(null);
+                  setIsAddModalOpen(false);
+                }}
                 className="p-2 rounded-xl hover:bg-black/30 text-[#FEF3C7] cursor-pointer"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveNewMusician} className="p-5 sm:p-6 space-y-4">
+            <form
+              onSubmit={(e) => {
+                setUploadError(null);
+                handleSaveNewMusician(e);
+              }}
+              className="p-5 sm:p-6 space-y-4"
+            >
               <div>
-                <label className="block text-xs font-bold text-[#D4A349] mb-2">
-                  Maestro Portrait Photo (Optional)
+                <label htmlFor="maestro-photo-input" className="block text-xs font-bold text-[#FDE68A] mb-2">
+                  Maestro Portrait Photo (Optional — PNG, JPEG, WebP, GIF, max 4 MB)
                 </label>
                 <div className="flex items-center gap-4">
                   <JharokhaPortrait
@@ -3330,61 +3502,78 @@ export default function App() {
                     name={newArtistForm.name || 'Preview'}
                     size="sm"
                   />
-                  <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#261A12] hover:bg-[#332218] text-[#FDE68A] border border-[#D4A349]/40 text-xs font-semibold transition">
+                  <label
+                    htmlFor="maestro-photo-input"
+                    className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#3A2112] hover:bg-[#4C2C18] text-[#FEF3C7] border border-[#F59E0B]/70 text-xs font-semibold transition focus-within:outline-2 focus-within:outline-[#FDE047] focus-within:outline-offset-2"
+                  >
                     Select Image File
                     <input
+                      id="maestro-photo-input"
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
                       onChange={handleImageUpload}
-                      className="hidden"
+                      className="sr-only"
                     />
                   </label>
                 </div>
+                {uploadError && (
+                  <p role="alert" className="mt-2 text-xs font-semibold text-rose-200 bg-rose-950/80 border border-rose-400/70 rounded-xl px-3 py-2">
+                    {uploadError}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#D6C7B2] mb-1">
+                  <label htmlFor="maestro-name" className="block text-xs font-bold text-[#E9D5FF] mb-1">
                     Musician’s Name *
                   </label>
                   <input
+                    ref={modalFirstInputRef}
+                    id="maestro-name"
                     required
+                    maxLength={120}
                     type="text"
                     placeholder="e.g., Ustad Bismillah Khan"
                     value={newArtistForm.name}
                     onChange={(e) =>
                       setNewArtistForm((p) => ({ ...p, name: e.target.value }))
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#120D0A] border border-[#D4A349]/30 text-sm text-[#FAF3E6]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#130D1B] border border-[#C084FC]/60 text-sm text-white placeholder-[#C4B5FD]/60"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#D6C7B2] mb-1">
+                  <label htmlFor="maestro-instrument" className="block text-xs font-bold text-[#E9D5FF] mb-1">
                     Instrument / Vocal *
                   </label>
                   <input
+                    id="maestro-instrument"
                     required
+                    maxLength={100}
                     type="text"
                     placeholder="e.g., Shehnai, Veena, Sarangi"
                     value={newArtistForm.instrument}
                     onChange={(e) =>
                       setNewArtistForm((p) => ({ ...p, instrument: e.target.value }))
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#120D0A] border border-[#D4A349]/30 text-sm text-[#FAF3E6]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#130D1B] border border-[#C084FC]/60 text-sm text-white placeholder-[#C4B5FD]/60"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#D6C7B2] mb-1">Tradition</label>
+                  <label htmlFor="maestro-tradition" className="block text-xs font-bold text-[#E9D5FF] mb-1">
+                    Tradition
+                  </label>
                   <select
+                    id="maestro-tradition"
                     value={newArtistForm.tradition}
                     onChange={(e) =>
                       setNewArtistForm((p) => ({ ...p, tradition: e.target.value }))
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#120D0A] border border-[#D4A349]/30 text-sm text-[#FAF3E6]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#130D1B] border border-[#C084FC]/60 text-sm text-white"
                   >
                     <option value="Hindustani">Hindustani (North Indian)</option>
                     <option value="Carnatic">Carnatic (South Indian)</option>
@@ -3394,15 +3583,16 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#D6C7B2] mb-1">
+                  <label htmlFor="maestro-family" className="block text-xs font-bold text-[#E9D5FF] mb-1">
                     Instrument Family
                   </label>
                   <select
+                    id="maestro-family"
                     value={newArtistForm.instrumentFamily}
                     onChange={(e) =>
                       setNewArtistForm((p) => ({ ...p, instrumentFamily: e.target.value }))
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#120D0A] border border-[#D4A349]/30 text-sm text-[#FAF3E6]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#130D1B] border border-[#C084FC]/60 text-sm text-white"
                   >
                     <option value="Strings">Strings</option>
                     <option value="Vocal">Vocal</option>
@@ -3415,62 +3605,71 @@ export default function App() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#D6C7B2] mb-1">
+                  <label htmlFor="maestro-gharana" className="block text-xs font-bold text-[#E9D5FF] mb-1">
                     Gharana / Bani
                   </label>
                   <input
+                    id="maestro-gharana"
+                    maxLength={120}
                     type="text"
                     placeholder="e.g., Benares Gharana"
                     value={newArtistForm.gharana}
                     onChange={(e) =>
                       setNewArtistForm((p) => ({ ...p, gharana: e.target.value }))
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#120D0A] border border-[#D4A349]/30 text-sm text-[#FAF3E6]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#130D1B] border border-[#C084FC]/60 text-sm text-white placeholder-[#C4B5FD]/60"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#D6C7B2] mb-1">
+                  <label htmlFor="maestro-guru" className="block text-xs font-bold text-[#E9D5FF] mb-1">
                     Guru (Teacher)
                   </label>
                   <input
+                    id="maestro-guru"
+                    maxLength={120}
                     type="text"
                     placeholder="e.g., Ali Baksh Vilayatu"
                     value={newArtistForm.guru}
                     onChange={(e) =>
                       setNewArtistForm((p) => ({ ...p, guru: e.target.value }))
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#120D0A] border border-[#D4A349]/30 text-sm text-[#FAF3E6]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#130D1B] border border-[#C084FC]/60 text-sm text-white placeholder-[#C4B5FD]/60"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#D6C7B2] mb-1">
+                <label htmlFor="maestro-summary" className="block text-xs font-bold text-[#E9D5FF] mb-1">
                   Background &amp; Notes
                 </label>
                 <textarea
+                  id="maestro-summary"
                   rows={3}
+                  maxLength={2000}
                   placeholder="Add historical background, signature ragas, or notes about this musician..."
                   value={newArtistForm.summary}
                   onChange={(e) =>
                     setNewArtistForm((p) => ({ ...p, summary: e.target.value }))
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-[#120D0A] border border-[#D4A349]/30 text-sm text-[#FAF3E6]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#130D1B] border border-[#C084FC]/60 text-sm text-white placeholder-[#C4B5FD]/60"
                 />
               </div>
 
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#D4A349]/30 text-xs font-semibold text-[#C7B69F] hover:text-white"
+                  onClick={() => {
+                    setUploadError(null);
+                    setIsAddModalOpen(false);
+                  }}
+                  className="px-4 py-2 rounded-xl border border-[#C084FC]/60 text-xs font-semibold text-[#E9D5FF] hover:text-white hover:bg-[#31214F] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] text-xs font-bold shadow-md hover:brightness-110"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold shadow-md hover:brightness-110 cursor-pointer"
                 >
                   Add to Gallery
                 </button>
@@ -3479,6 +3678,16 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Subtle Footer Landmark */}
+      <footer className="relative z-10 mt-10 border-t border-[#F59E0B]/30 bg-[#181016]/90 font-ui">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#DFCBB5]">
+          <p>
+            <strong className="text-[#FDE68A]">Swara &amp; Parampara</strong> — Offline-ready interactive museum of Indian musical masters.
+          </p>
+          <p>All notes, studied progress, and uploaded photos stay private on your device.</p>
+        </div>
+      </footer>
     </div>
   );
 }
