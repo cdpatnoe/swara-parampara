@@ -2262,6 +2262,7 @@ export default function App() {
   const [selectedRagaName, setSelectedRagaName] = useState(INITIAL_MUSICIANS[0].signatureRaga.name);
   const [selectedTaalName, setSelectedTaalName] = useState(INITIAL_MUSICIANS[0].signatureTaal.name);
   const [studioTimbre, setStudioTimbre] = useState<string>(INITIAL_MUSICIANS[0].timbre);
+  const [studioSubTab, setStudioSubTab] = useState<'raga' | 'taal'>('raga');
 
   const ragaCatalog = useMemo(() => {
     const byName = new Map<
@@ -4070,146 +4071,161 @@ export default function App() {
             </p>
           </div>
 
-          {/* Standalone Selectors Bar */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2xl bg-[#1C1626]/95 border-2 border-[#F59E0B]/45 p-4 sm:p-5 shadow-lg">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="studio-raga-select"
-                className="block text-[11px] font-bold uppercase tracking-wider text-[#FDBA74]"
+          {/* Sub-tabs: separate Ragas and Talas experiences */}
+          <div
+            role="tablist"
+            aria-label="Raga and Taal Lab views"
+            className="inline-flex flex-wrap items-center gap-2 bg-[#1E162B] p-1.5 rounded-2xl border border-[#C084FC]/45 shadow-md"
+          >
+            <button
+              id="studio-tab-raga"
+              type="button"
+              role="tab"
+              aria-selected={studioSubTab === 'raga'}
+              aria-controls="studio-panel-raga"
+              onClick={() => setStudioSubTab('raga')}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                studioSubTab === 'raga'
+                  ? 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] shadow-[0_2px_14px_rgba(251,191,36,0.45)]'
+                  : 'text-[#EDE9FE] hover:text-white hover:bg-[#312445]'
+              }`}
+            >
+              <Music className="w-4 h-4" aria-hidden="true" />
+              <span>Ragas</span>
+              <span
+                className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
+                  studioSubTab === 'raga'
+                    ? 'bg-[#120C0A]/15 text-[#120C0A]'
+                    : 'bg-[#3B2C52] text-[#FDE68A]'
+                }`}
               >
-                Choose Raga ({ragaCatalog.length})
-              </label>
-              <select
-                id="studio-raga-select"
-                value={activeRaga.name}
-                onChange={(e) => {
-                  clearArohaTimeouts();
-                  setSelectedRagaName(e.target.value);
-                  const found = ragaCatalog.find((entry) => entry.raga.name === e.target.value);
-                  if (found) setStudioTimbre(found.defaultTimbre);
-                }}
-                className="w-full rounded-xl bg-[#2A1812] border border-[#F59E0B]/70 px-3 py-2.5 text-sm font-semibold text-[#FDF6EA] cursor-pointer"
-              >
-                {ragaCatalog.map((entry) => (
-                  <option key={entry.raga.name} value={entry.raga.name}>
-                    {entry.raga.name} — {entry.raga.thaat}
-                  </option>
-                ))}
-              </select>
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                {activeRagaEntry.artists.length > 0 ? (
-                  <>
-                    <span className="text-[10px] text-[#E5D3BD]">Featured by:</span>
-                    {activeRagaEntry.artists.slice(0, 3).map((artist) => (
-                      <button
-                        key={artist.id}
-                        type="button"
-                        onClick={() => handleOpenArtistDossier(artist.id)}
-                        className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112] hover:bg-[#5C2C10] text-[#FDE68A] border border-[#F59E0B]/55 transition cursor-pointer"
-                      >
-                        {artist.name}
-                      </button>
-                    ))}
-                    {activeRagaEntry.artists.length > 3 && (
-                      <span className="text-[10px] text-[#DFCBB5]">
-                        +{activeRagaEntry.artists.length - 3} more
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112]/70 text-[#FDE68A]/90 border border-[#F59E0B]/40">
-                    Essential classical repertoire
-                  </span>
-                )}
-              </div>
-            </div>
+                {ragaCatalog.length}
+              </span>
+            </button>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="studio-taal-select"
-                className="block text-[11px] font-bold uppercase tracking-wider text-[#5EEAD4]"
+            <button
+              id="studio-tab-taal"
+              type="button"
+              role="tab"
+              aria-selected={studioSubTab === 'taal'}
+              aria-controls="studio-panel-taal"
+              onClick={() => setStudioSubTab('taal')}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                studioSubTab === 'taal'
+                  ? 'bg-gradient-to-r from-[#2DD4BF] to-[#818CF8] text-[#0B1026] shadow-[0_2px_14px_rgba(45,212,191,0.4)]'
+                  : 'text-[#EDE9FE] hover:text-white hover:bg-[#312445]'
+              }`}
+            >
+              <Disc className="w-4 h-4" aria-hidden="true" />
+              <span>Talas</span>
+              <span
+                className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
+                  studioSubTab === 'taal'
+                    ? 'bg-[#0B1026]/15 text-[#0B1026]'
+                    : 'bg-[#272343] text-[#99F6E4]'
+                }`}
               >
-                Choose Taal ({taalCatalog.length})
-              </label>
-              <select
-                id="studio-taal-select"
-                value={activeTaal.name}
-                onChange={(e) => {
-                  stopTaalPlayback();
-                  setSelectedTaalName(e.target.value);
-                }}
-                className="w-full rounded-xl bg-[#1A1A36] border border-[#818CF8]/75 px-3 py-2.5 text-sm font-semibold text-[#E0E7FF] cursor-pointer"
-              >
-                {taalCatalog.map((entry) => (
-                  <option key={entry.taal.name} value={entry.taal.name}>
-                    {entry.taal.name} ({entry.taal.bols.length} matras)
-                  </option>
-                ))}
-              </select>
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                {activeTaalEntry.artists.length > 0 ? (
-                  <>
-                    <span className="text-[10px] text-[#C7D2FE]">Featured by:</span>
-                    {activeTaalEntry.artists.slice(0, 3).map((artist) => (
-                      <button
-                        key={artist.id}
-                        type="button"
-                        onClick={() => handleOpenArtistDossier(artist.id)}
-                        className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343] hover:bg-[#37306B] text-[#E0E7FF] border border-[#818CF8]/60 transition cursor-pointer"
-                      >
-                        {artist.name}
-                      </button>
-                    ))}
-                    {activeTaalEntry.artists.length > 3 && (
-                      <span className="text-[10px] text-[#C7D2FE]">
-                        +{activeTaalEntry.artists.length - 3} more
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343]/70 text-[#E0E7FF]/90 border border-[#818CF8]/45">
-                    Essential classical repertoire
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="studio-timbre-select"
-                className="block text-[11px] font-bold uppercase tracking-wider text-[#FDE047]"
-              >
-                Instrument Voice
-              </label>
-              <select
-                id="studio-timbre-select"
-                value={studioTimbre}
-                onChange={(e) => setStudioTimbre(e.target.value)}
-                className="w-full rounded-xl bg-[#2E230E] border border-[#FBBF24]/70 px-3 py-2.5 text-sm font-semibold text-[#FEF3C7] capitalize cursor-pointer"
-              >
-                {[
-                  ['sitar', 'Sitar'],
-                  ['sarod', 'Sarod'],
-                  ['bansuri', 'Bansuri Flute'],
-                  ['violin', 'Violin'],
-                  ['santoor', 'Santoor'],
-                  ['shehnai', 'Shehnai'],
-                  ['sarangi', 'Sarangi'],
-                  ['vocal', 'Vocal (Tanpura Voice)'],
-                  ['percussion', 'Percussion']
-                ].map(([val, label]) => (
-                  <option key={val} value={val}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <p className="text-[10px] text-[#FDE68A]/85 pt-1">
-                Play any raga scale with the timbre of your choice.
-              </p>
-            </div>
+                {taalCatalog.length}
+              </span>
+            </button>
           </div>
 
-          <div className="space-y-8">
+          {studioSubTab === 'raga' && (
+            <div
+              id="studio-panel-raga"
+              role="tabpanel"
+              aria-labelledby="studio-tab-raga"
+              className="space-y-6"
+            >
+              {/* Raga Selector Bar */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2xl bg-[#1C1626]/95 border-2 border-[#F59E0B]/50 p-4 sm:p-5 shadow-lg">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="studio-raga-select"
+                    className="block text-[11px] font-bold uppercase tracking-wider text-[#FDBA74]"
+                  >
+                    Choose Raga ({ragaCatalog.length})
+                  </label>
+                  <select
+                    id="studio-raga-select"
+                    value={activeRaga.name}
+                    onChange={(e) => {
+                      clearArohaTimeouts();
+                      setSelectedRagaName(e.target.value);
+                      const found = ragaCatalog.find((entry) => entry.raga.name === e.target.value);
+                      if (found) setStudioTimbre(found.defaultTimbre);
+                    }}
+                    className="w-full rounded-xl bg-[#2A1812] border border-[#F59E0B]/70 px-3 py-2.5 text-sm font-semibold text-[#FDF6EA] cursor-pointer"
+                  >
+                    {ragaCatalog.map((entry) => (
+                      <option key={entry.raga.name} value={entry.raga.name}>
+                        {entry.raga.name} — {entry.raga.thaat}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {activeRagaEntry.artists.length > 0 ? (
+                      <>
+                        <span className="text-[10px] text-[#E5D3BD]">Featured by:</span>
+                        {activeRagaEntry.artists.slice(0, 3).map((artist) => (
+                          <button
+                            key={artist.id}
+                            type="button"
+                            onClick={() => handleOpenArtistDossier(artist.id)}
+                            className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112] hover:bg-[#5C2C10] text-[#FDE68A] border border-[#F59E0B]/55 transition cursor-pointer"
+                          >
+                            {artist.name}
+                          </button>
+                        ))}
+                        {activeRagaEntry.artists.length > 3 && (
+                          <span className="text-[10px] text-[#DFCBB5]">
+                            +{activeRagaEntry.artists.length - 3} more
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112]/70 text-[#FDE68A]/90 border border-[#F59E0B]/40">
+                        Essential classical repertoire
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="studio-timbre-select"
+                    className="block text-[11px] font-bold uppercase tracking-wider text-[#FDE047]"
+                  >
+                    Instrument Voice
+                  </label>
+                  <select
+                    id="studio-timbre-select"
+                    value={studioTimbre}
+                    onChange={(e) => setStudioTimbre(e.target.value)}
+                    className="w-full rounded-xl bg-[#2E230E] border border-[#FBBF24]/70 px-3 py-2.5 text-sm font-semibold text-[#FEF3C7] capitalize cursor-pointer"
+                  >
+                    {[
+                      ['sitar', 'Sitar'],
+                      ['sarod', 'Sarod'],
+                      ['bansuri', 'Bansuri Flute'],
+                      ['violin', 'Violin'],
+                      ['santoor', 'Santoor'],
+                      ['shehnai', 'Shehnai'],
+                      ['sarangi', 'Sarangi'],
+                      ['vocal', 'Vocal (Tanpura Voice)'],
+                      ['percussion', 'Percussion']
+                    ].map(([val, label]) => (
+                      <option key={val} value={val}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[10px] text-[#FDE68A]/85 pt-1">
+                    Play any raga scale with the timbre of your choice.
+                  </p>
+                </div>
+              </div>
+
           {/* 1. Swar-Mandal Interactive Raga Scale Explorer — Warm Terracotta & Saffron */}
           <div className="rounded-2xl border-2 border-[#F59E0B]/70 bg-[#2A1812] p-5 sm:p-6 space-y-5 relative overflow-hidden shadow-lg">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -4548,6 +4564,85 @@ export default function App() {
               })}
             </div>
           </div>
+            </div>
+          )}
+
+          {studioSubTab === 'taal' && (
+            <div
+              id="studio-panel-taal"
+              role="tabpanel"
+              aria-labelledby="studio-tab-taal"
+              className="space-y-6"
+            >
+              {/* Taal Selector Bar */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2xl bg-[#16182F]/95 border-2 border-[#818CF8]/55 p-4 sm:p-5 shadow-lg">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="studio-taal-select"
+                    className="block text-[11px] font-bold uppercase tracking-wider text-[#5EEAD4]"
+                  >
+                    Choose Taal ({taalCatalog.length})
+                  </label>
+                  <select
+                    id="studio-taal-select"
+                    value={activeTaal.name}
+                    onChange={(e) => {
+                      stopTaalPlayback();
+                      setSelectedTaalName(e.target.value);
+                    }}
+                    className="w-full rounded-xl bg-[#1A1A36] border border-[#818CF8]/75 px-3 py-2.5 text-sm font-semibold text-[#E0E7FF] cursor-pointer"
+                  >
+                    {taalCatalog.map((entry) => (
+                      <option key={entry.taal.name} value={entry.taal.name}>
+                        {entry.taal.name} ({entry.taal.bols.length} matras)
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {activeTaalEntry.artists.length > 0 ? (
+                      <>
+                        <span className="text-[10px] text-[#C7D2FE]">Featured by:</span>
+                        {activeTaalEntry.artists.slice(0, 3).map((artist) => (
+                          <button
+                            key={artist.id}
+                            type="button"
+                            onClick={() => handleOpenArtistDossier(artist.id)}
+                            className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343] hover:bg-[#37306B] text-[#E0E7FF] border border-[#818CF8]/60 transition cursor-pointer"
+                          >
+                            {artist.name}
+                          </button>
+                        ))}
+                        {activeTaalEntry.artists.length > 3 && (
+                          <span className="text-[10px] text-[#C7D2FE]">
+                            +{activeTaalEntry.artists.length - 3} more
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343]/70 text-[#E0E7FF]/90 border border-[#818CF8]/45">
+                        Essential classical repertoire
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-center gap-2 rounded-xl bg-[#132638]/80 border border-[#38BDF8]/40 px-4 py-3">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold uppercase tracking-wider text-[#BAE6FD]">
+                      Cycle Structure
+                    </span>
+                    <span className="font-mono font-bold text-[#FEF08A]">
+                      {activeTaal.bols.length} matras
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-white">
+                    Divisions (Vibhags): <span className="text-[#5EEAD4]">{activeTaal.divisions}</span>
+                  </p>
+                  <p className="text-[11px] text-[#BAE6FD]/85">
+                    Tap any beat on the wheel or press Spin to animate the two-hand Kriya guide.
+                  </p>
+                </div>
+              </div>
 
           {/* 2. Circular Taal Avartan Wheel + Tabla Bol Synthesizer — Deep Royal Indigo */}
           <div className="rounded-2xl border-2 border-[#818CF8]/75 bg-[#1A1A36] p-4 sm:p-6 shadow-lg">
@@ -4739,7 +4834,8 @@ export default function App() {
               </div>
             </div>
           </div>
-          </div>
+            </div>
+          )}
         </main>
       )}
 
