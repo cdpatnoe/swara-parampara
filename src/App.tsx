@@ -1120,16 +1120,208 @@ const JharokhaPortrait = ({
 // 4. CIRCULAR TAAL AVARTAN WHEEL VISUALIZER
 // ============================================================================
 
+interface KriyaStep {
+  beat: number;
+  marker: string;
+  gesture: 'clap' | 'wave' | 'finger' | 'count';
+  emoji: string;
+  label: string;
+  detail: string;
+  isSam: boolean;
+  isKhali: boolean;
+  isTali: boolean;
+}
+
+const FINGER_SEQUENCE = ['Pinky', 'Ring', 'Middle', 'Index', 'Thumb'];
+
+const getTaalKriyaSteps = (taal: SignatureTaal): KriyaStep[] => {
+  const total = taal.bols.length;
+  const isRupakaTaalam = taal.name.toLowerCase().includes('rupaka taalam');
+  const isCarnaticAnga =
+    isRupakaTaalam ||
+    taal.markers.some((m) => m.includes('Laghu') || m.includes('Drutam'));
+
+  if (isRupakaTaalam && total === 6) {
+    // Drutam (2: Clap, Wave) + Laghu (4: Clap, Pinky, Ring, Middle)
+    const seq: Array<[KriyaStep['gesture'], string, string, string]> = [
+      ['clap', '👏', 'Clap', 'Drutam beat 1 (Sam)'],
+      ['wave', '👋', 'Wave', 'Drutam beat 2 (palm up)'],
+      ['clap', '👏', 'Clap', 'Laghu beat 1'],
+      ['finger', '☝️', 'Pinky', 'Laghu finger count 2'],
+      ['finger', '☝️', 'Ring', 'Laghu finger count 3'],
+      ['finger', '☝️', 'Middle', 'Laghu finger count 4']
+    ];
+    return seq.map(([gesture, emoji, label, detail], i) => ({
+      beat: i + 1,
+      marker: taal.markers[i] || `${i + 1}`,
+      gesture,
+      emoji,
+      label,
+      detail,
+      isSam: i === 0,
+      isKhali: gesture === 'wave',
+      isTali: gesture === 'clap' && i !== 0
+    }));
+  }
+
+  let fingerIdx = 0;
+  let inLaghu = false;
+  let drutamStep = 0;
+
+  return taal.bols.map((_, i) => {
+    const marker = taal.markers[i] || `${i + 1}`;
+    const isSam = marker.includes('Sam');
+    const isKhali = marker.includes('Khali');
+    const isTali = marker.includes('Tali');
+
+    if (isCarnaticAnga) {
+      if (marker.includes('Laghu')) {
+        inLaghu = true;
+        drutamStep = 0;
+        fingerIdx = 0;
+        return {
+          beat: i + 1,
+          marker,
+          gesture: 'clap',
+          emoji: '👏',
+          label: 'Clap',
+          detail: i === 0 ? 'Laghu beat 1 (Sam — clap)' : 'Laghu beat 1 (clap)',
+          isSam: i === 0,
+          isKhali: false,
+          isTali: i !== 0
+        };
+      }
+      if (marker.includes('Drutam')) {
+        inLaghu = false;
+        drutamStep = 1;
+        return {
+          beat: i + 1,
+          marker,
+          gesture: 'clap',
+          emoji: '👏',
+          label: 'Clap',
+          detail: 'Drutam beat 1 (clap)',
+          isSam: false,
+          isKhali: false,
+          isTali: true
+        };
+      }
+      if (drutamStep === 1) {
+        drutamStep = 0;
+        return {
+          beat: i + 1,
+          marker,
+          gesture: 'wave',
+          emoji: '👋',
+          label: 'Wave',
+          detail: 'Drutam beat 2 (flip palm up)',
+          isSam: false,
+          isKhali: true,
+          isTali: false
+        };
+      }
+      if (inLaghu) {
+        const finger = FINGER_SEQUENCE[fingerIdx % FINGER_SEQUENCE.length];
+        fingerIdx++;
+        return {
+          beat: i + 1,
+          marker,
+          gesture: 'finger',
+          emoji: '☝️',
+          label: finger,
+          detail: `Touch ${finger.toLowerCase()} finger (Laghu count ${fingerIdx + 1})`,
+          isSam: false,
+          isKhali: false,
+          isTali: false
+        };
+      }
+    }
+
+    // Rupak Taal famously starts on a Wave (Sam / Khali)
+    if (isSam && isKhali) {
+      return {
+        beat: i + 1,
+        marker,
+        gesture: 'wave',
+        emoji: '👋',
+        label: 'Wave',
+        detail: 'Sam & Khali (beat 1 — wave palm up)',
+        isSam: true,
+        isKhali: true,
+        isTali: false
+      };
+    }
+    if (isSam) {
+      return {
+        beat: i + 1,
+        marker,
+        gesture: 'clap',
+        emoji: '👏',
+        label: 'Clap',
+        detail: 'Sam (beat 1 — main clap)',
+        isSam: true,
+        isKhali: false,
+        isTali: false
+      };
+    }
+    if (isKhali) {
+      return {
+        beat: i + 1,
+        marker,
+        gesture: 'wave',
+        emoji: '👋',
+        label: 'Wave',
+        detail: 'Khali (empty beat — wave palm up)',
+        isSam: false,
+        isKhali: true,
+        isTali: false
+      };
+    }
+    if (isTali) {
+      return {
+        beat: i + 1,
+        marker,
+        gesture: 'clap',
+        emoji: '👏',
+        label: 'Clap',
+        detail: `${marker} (clapped accent)`,
+        isSam: false,
+        isKhali: false,
+        isTali: true
+      };
+    }
+
+    return {
+      beat: i + 1,
+      marker,
+      gesture: 'count',
+      emoji: '·',
+      label: `Count ${i + 1}`,
+      detail: `Count beat ${i + 1} silently on fingers`,
+      isSam: false,
+      isKhali: false,
+      isTali: false
+    };
+  });
+};
+
 interface TaalAvartanWheelProps {
   taal: SignatureTaal;
+  kriyaSteps: KriyaStep[];
   currentBeatIndex: number;
   onSelectBeat: (idx: number, bol: string) => void;
 }
 
-const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanWheelProps) => {
+const TaalAvartanWheel = ({
+  taal,
+  kriyaSteps,
+  currentBeatIndex,
+  onSelectBeat
+}: TaalAvartanWheelProps) => {
   const totalBeats = taal.bols.length;
   const radius = 112;
   const center = 145;
+  const activeKriya = currentBeatIndex >= 0 ? kriyaSteps[currentBeatIndex] : null;
 
   return (
     <div className="relative flex items-center justify-center w-full max-w-[296px] sm:max-w-[320px] mx-auto">
@@ -1169,10 +1361,10 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
           strokeWidth="1.75"
         />
 
-        {/* Center Taal Title */}
+        {/* Center Taal Title & Active Kriya Cue */}
         <text
           x={center}
-          y={center - 8}
+          y={center - 10}
           textAnchor="middle"
           fill="#FDE68A"
           fontSize="12"
@@ -1181,25 +1373,52 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
         >
           {taal.name.split('(')[0].trim()}
         </text>
-        <text
-          x={center}
-          y={center + 9}
-          textAnchor="middle"
-          fill="#E0E7FF"
-          fontSize="10"
-        >
-          {totalBeats} Matras
-        </text>
-        <text
-          x={center}
-          y={center + 23}
-          textAnchor="middle"
-          fill="#5EEAD4"
-          fontSize="9"
-          fontWeight="700"
-        >
-          {taal.divisions}
-        </text>
+        {activeKriya ? (
+          <>
+            <text
+              x={center}
+              y={center + 9}
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontSize="11"
+              fontWeight="700"
+            >
+              {activeKriya.emoji === '·' ? activeKriya.label : `${activeKriya.emoji} ${activeKriya.label}`}
+            </text>
+            <text
+              x={center}
+              y={center + 24}
+              textAnchor="middle"
+              fill="#5EEAD4"
+              fontSize="9"
+              fontWeight="700"
+            >
+              Beat {activeKriya.beat} of {totalBeats}
+            </text>
+          </>
+        ) : (
+          <>
+            <text
+              x={center}
+              y={center + 9}
+              textAnchor="middle"
+              fill="#E0E7FF"
+              fontSize="10"
+            >
+              {totalBeats} Matras
+            </text>
+            <text
+              x={center}
+              y={center + 23}
+              textAnchor="middle"
+              fill="#5EEAD4"
+              fontSize="9"
+              fontWeight="700"
+            >
+              {taal.divisions}
+            </text>
+          </>
+        )}
 
         {/* Individual Matra (Beat) Nodes arranged Clockwise starting at 12 o'clock */}
         {taal.bols.map((bol, idx) => {
@@ -1207,11 +1426,13 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
           const x = center + radius * Math.cos(angle);
           const y = center + radius * Math.sin(angle);
           const marker = taal.markers[idx] || `${idx + 1}`;
+          const kriya = kriyaSteps[idx];
           const isSam = marker.includes('Sam');
           const isKhali = marker.includes('Khali');
           const isTali = marker.includes('Tali');
           const isActive = currentBeatIndex === idx;
           const bolDesc = BOL_SOUND_GUIDE[bol] ? `, ${BOL_SOUND_GUIDE[bol]}` : '';
+          const kriyaDesc = kriya ? `, Kriya: ${kriya.detail}` : '';
 
           let fill = '#272343';
           let stroke = '#A5B4FC';
@@ -1240,7 +1461,7 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
               key={idx}
               role="button"
               tabIndex={0}
-              aria-label={`Beat ${idx + 1} of ${totalBeats}: ${bol} (${marker}${bolDesc})`}
+              aria-label={`Beat ${idx + 1} of ${totalBeats}: ${bol} (${marker}${bolDesc}${kriyaDesc})`}
               aria-pressed={isActive}
               onClick={() => onSelectBeat(idx, bol)}
               onKeyDown={(e) => {
@@ -1939,6 +2160,11 @@ export default function App() {
     };
   }, [selectedArtist]);
 
+  const kriyaSteps = useMemo(
+    () => getTaalKriyaSteps(selectedArtist.signatureTaal),
+    [selectedArtist.signatureTaal]
+  );
+
   const handleToggleTanpura = () => {
     const running = audioEngine.toggleTanpura(SA_FREQ, 1.5);
     setTanpuraActive(running);
@@ -2287,7 +2513,7 @@ export default function App() {
           : activeSwarStep && ragaPlaybackMode
             ? `Playing ${selectedArtist.signatureRaga.name} ${activeSwarStep.phase}: ${SWAR_NAMES[activeSwarStep.swar] || activeSwarStep.swar}`
             : taalPlaying && currentBeatIndex >= 0
-              ? `Beat ${currentBeatIndex + 1} of ${selectedArtist.signatureTaal.bols.length}: ${selectedArtist.signatureTaal.bols[currentBeatIndex]}`
+              ? `Beat ${currentBeatIndex + 1} of ${selectedArtist.signatureTaal.bols.length}: ${selectedArtist.signatureTaal.bols[currentBeatIndex]} (${kriyaSteps[currentBeatIndex]?.label || ''})`
               : ''}
       </div>
 
@@ -3476,6 +3702,7 @@ export default function App() {
                       <div className="shrink-0 w-full lg:w-auto">
                         <TaalAvartanWheel
                           taal={selectedArtist.signatureTaal}
+                          kriyaSteps={kriyaSteps}
                           currentBeatIndex={currentBeatIndex}
                           onSelectBeat={(idx, bol) => {
                             setCurrentBeatIndex(idx);
@@ -3494,21 +3721,94 @@ export default function App() {
                             {selectedArtist.signatureTaal.name}
                           </h3>
                           <p className="text-xs text-[#E0E7FF] mt-1 leading-relaxed">
-                            In Indian classical music, rhythm moves in a closed circle (<em>Avartan</em>) rather than a linear bar. Tap any beat around the wheel, audition each unique <em>Bol</em> below, or press Play.
+                            In Indian classical music, rhythm moves in a closed circle (<em>Avartan</em>) rather than a linear bar. Tap any beat around the wheel, follow the <strong>Kriya</strong> hand-counting guide below, or press Play.
                           </p>
                         </div>
 
                         {/* Legend Badges */}
                         <div className="flex flex-wrap gap-2 text-[11px]">
                           <span className="px-2.5 py-1 rounded-lg bg-[#9F1239] border border-[#FDE047] text-white font-semibold">
-                            X = Sam (Beat 1 • Convergence)
+                            X = Sam (Beat 1 • Clap)
                           </span>
                           <span className="px-2.5 py-1 rounded-lg bg-[#78350F] border border-[#FBBF24] text-[#FEF3C7] font-semibold">
-                            Tali = Clapped Accent
+                            Tali = Clap Accent
                           </span>
                           <span className="px-2.5 py-1 rounded-lg bg-[#0F4C4A] border border-[#2DD4BF] text-[#CCFBF1] font-semibold">
-                            0 = Khali (Open Wave)
+                            0 = Khali (Palm-Up Wave)
                           </span>
+                          <span className="px-2.5 py-1 rounded-lg bg-[#272343] border border-[#A5B4FC] text-[#E0E7FF] font-semibold">
+                            · = Silent Finger Count
+                          </span>
+                        </div>
+
+                        {/* Interactive Kriya (Hand-Counting) Guide */}
+                        <div className="p-3.5 rounded-2xl bg-[#132638] border-2 border-[#38BDF8]/65 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#BAE6FD]">
+                              Kriya — How to Count on Your Hand
+                            </span>
+                            {currentBeatIndex >= 0 && kriyaSteps[currentBeatIndex] && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F97316] text-[#120C0A] border border-[#FEF08A] text-[11px] font-extrabold">
+                                <span aria-hidden="true">{kriyaSteps[currentBeatIndex].emoji}</span>
+                                <span>
+                                  Beat {kriyaSteps[currentBeatIndex].beat}: {kriyaSteps[currentBeatIndex].label}
+                                </span>
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            role="group"
+                            aria-label={`Kriya hand-counting sequence for ${selectedArtist.signatureTaal.name}`}
+                            className="flex flex-wrap gap-1.5"
+                          >
+                            {kriyaSteps.map((step, idx) => {
+                              const bol = selectedArtist.signatureTaal.bols[idx];
+                              const isActive = currentBeatIndex === idx;
+                              let chipClass =
+                                'bg-[#1D2D44] border-[#818CF8]/55 text-[#E0E7FF] hover:border-[#FDE047]';
+                              if (isActive) {
+                                chipClass =
+                                  'bg-gradient-to-b from-[#FEF08A] to-[#F97316] border-white text-[#120C0A] font-extrabold shadow-[0_0_12px_rgba(249,115,22,0.65)] scale-105';
+                              } else if (step.isSam) {
+                                chipClass =
+                                  'bg-[#881337] border-[#FDE047]/80 text-white hover:border-white';
+                              } else if (step.isKhali) {
+                                chipClass =
+                                  'bg-[#0F4C4A] border-[#2DD4BF]/80 text-[#CCFBF1] hover:border-white';
+                              } else if (step.isTali) {
+                                chipClass =
+                                  'bg-[#78350F] border-[#FBBF24]/80 text-[#FEF3C7] hover:border-white';
+                              }
+                              return (
+                                <button
+                                  key={`kriya-${idx}`}
+                                  type="button"
+                                  aria-pressed={isActive}
+                                  aria-label={`Beat ${step.beat}, ${bol}: ${step.detail}`}
+                                  onClick={() => {
+                                    setCurrentBeatIndex(idx);
+                                    audioEngine.playTablaBol(bol);
+                                  }}
+                                  className={`inline-flex flex-col items-center px-2.5 py-1.5 rounded-xl border text-[10px] leading-tight transition active:scale-95 cursor-pointer min-w-[54px] ${chipClass}`}
+                                >
+                                  <span className="font-mono font-bold opacity-90">
+                                    {step.beat} · {bol}
+                                  </span>
+                                  <span className="font-bold mt-0.5 whitespace-nowrap">
+                                    <span aria-hidden="true" className="mr-0.5">
+                                      {step.emoji === '·' ? '' : step.emoji}
+                                    </span>
+                                    {step.gesture === 'count' ? 'Count' : step.label}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-[11px] text-[#BAE6FD]/90 leading-snug">
+                            {currentBeatIndex >= 0 && kriyaSteps[currentBeatIndex]
+                              ? kriyaSteps[currentBeatIndex].detail
+                              : 'Tap any beat above (or spin the wheel) to follow the clap, wave, and finger-count gestures.'}
+                          </p>
                         </div>
 
                         {/* Interactive Bol Sound Guide — Royal Magenta-Plum */}
