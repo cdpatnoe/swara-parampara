@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, useId } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
   BookOpen,
@@ -25,7 +25,9 @@ import {
   Wifi,
   WifiOff,
   Copy,
-  Check
+  Check,
+  Pencil,
+  Trash2
 } from 'lucide-react';
 import {
   INITIAL_MUSICIANS,
@@ -536,7 +538,8 @@ const JharokhaPortrait = ({
   showPhoto = true
 }: JharokhaPortraitProps) => {
   const dimensions = size === 'sm' ? 'w-14 h-16' : 'w-28 h-32 sm:w-32 sm:h-36';
-  const uid = useMemo(() => `jharokha-${Math.random().toString(36).slice(2, 8)}`, []);
+  const rawId = useId();
+  const uid = `jharokha-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const haloUrl = `url(#${uid}-halo)`;
 
   const renderInstrumentGlyph = () => {
@@ -1316,8 +1319,10 @@ export default function App() {
     loadStoredJson<Record<string, boolean>>(STORAGE_KEYS.studied, {})
   );
 
-  // Add Musician Modal State
+  // Add / Edit Musician Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingArtistId, setEditingArtistId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const modalDialogRef = useRef<HTMLDivElement | null>(null);
   const modalFirstInputRef = useRef<HTMLInputElement | null>(null);
@@ -1394,18 +1399,64 @@ export default function App() {
     });
   }, [musicians, traditionFilter, familyFilter, searchQuery]);
 
-  useEffect(() => {
-    stopTaalPlayback();
-    clearArohaTimeouts();
-  }, [selectedArtistId, activeMode]);
+  const clearArohaTimeouts = useCallback(() => {
+    arohaTimeoutRefs.current.forEach((id) => clearTimeout(id));
+    arohaTimeoutRefs.current = [];
+    setRagaPlaybackMode(null);
+    setActiveSwarStep(null);
+  }, []);
+
+  const stopTaalPlayback = useCallback(() => {
+    if (taalIntervalRef.current) {
+      clearInterval(taalIntervalRef.current);
+      taalIntervalRef.current = null;
+    }
+    setTaalPlaying(false);
+    setCurrentBeatIndex(-1);
+  }, []);
 
   useEffect(() => {
     return () => {
       audioEngine.stopTanpura();
-      stopTaalPlayback();
-      clearArohaTimeouts();
+      if (taalIntervalRef.current) {
+        clearInterval(taalIntervalRef.current);
+        taalIntervalRef.current = null;
+      }
+      arohaTimeoutRefs.current.forEach((id) => clearTimeout(id));
+      arohaTimeoutRefs.current = [];
     };
   }, []);
+
+  useEffect(() => {
+    if (!taalPlaying) {
+      if (taalIntervalRef.current) {
+        clearInterval(taalIntervalRef.current);
+        taalIntervalRef.current = null;
+      }
+      return;
+    }
+
+    const bols = selectedArtist.signatureTaal.bols;
+    let beat = 0;
+
+    const tick = () => {
+      const idx = beat % bols.length;
+      setCurrentBeatIndex(idx);
+      audioEngine.playTablaBol(bols[idx]);
+      beat++;
+    };
+
+    tick();
+    const msPerBeat = Math.round((60 / taalTempo) * 1000);
+    taalIntervalRef.current = setInterval(tick, msPerBeat);
+
+    return () => {
+      if (taalIntervalRef.current) {
+        clearInterval(taalIntervalRef.current);
+        taalIntervalRef.current = null;
+      }
+    };
+  }, [taalPlaying, taalTempo, selectedArtist.signatureTaal.bols]);
 
   useEffect(() => {
     saveStoredJson(STORAGE_KEYS.notes, studyNotes);
@@ -1474,6 +1525,9 @@ export default function App() {
 
   const dossierSectionRef = useRef<HTMLElement | null>(null);
   const handleSelectArtist = (id: string) => {
+    stopTaalPlayback();
+    clearArohaTimeouts();
+    setConfirmDeleteId(null);
     setSelectedArtistId(id);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       requestAnimationFrame(() => {
@@ -1578,13 +1632,6 @@ export default function App() {
       pakadOctaves: getPhraseOctaveMultipliers(pakad, 'pakad')
     };
   }, [selectedArtist]);
-
-  const clearArohaTimeouts = () => {
-    arohaTimeoutRefs.current.forEach((id) => clearTimeout(id));
-    arohaTimeoutRefs.current = [];
-    setRagaPlaybackMode(null);
-    setActiveSwarStep(null);
-  };
 
   const handleToggleTanpura = () => {
     const running = audioEngine.toggleTanpura(SA_FREQ, 1.5);
@@ -1693,42 +1740,13 @@ export default function App() {
     playRagaSteps(steps, 'pakad', 0.78);
   };
 
-  const stopTaalPlayback = () => {
-    if (taalIntervalRef.current) {
-      clearInterval(taalIntervalRef.current);
-      taalIntervalRef.current = null;
-    }
-    setTaalPlaying(false);
-    setCurrentBeatIndex(-1);
-  };
-
   const toggleTaalPlayback = () => {
     if (taalPlaying) {
       stopTaalPlayback();
       return;
     }
     setTaalPlaying(true);
-    const bols = selectedArtist.signatureTaal.bols;
-    let beat = 0;
-
-    const tick = () => {
-      const idx = beat % bols.length;
-      setCurrentBeatIndex(idx);
-      audioEngine.playTablaBol(bols[idx]);
-      beat++;
-    };
-
-    tick();
-    const msPerBeat = Math.round((60 / taalTempo) * 1000);
-    taalIntervalRef.current = setInterval(tick, msPerBeat);
   };
-
-  useEffect(() => {
-    if (taalPlaying) {
-      stopTaalPlayback();
-      toggleTaalPlayback();
-    }
-  }, [taalTempo]);
 
   const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1760,11 +1778,84 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
+  const resetArtistForm = () => {
+    setEditingArtistId(null);
+    setUploadError(null);
+    setNewArtistForm({
+      name: '',
+      honorific: 'Master Musician',
+      lifespan: '',
+      tradition: 'Hindustani',
+      instrument: '',
+      instrumentFamily: 'Strings',
+      gharana: '',
+      guru: '',
+      disciples: '',
+      summary: '',
+      ragaName: 'Raga Yaman',
+      customImage: null
+    });
+  };
+
+  const handleOpenAddModal = () => {
+    resetArtistForm();
+    setIsAddModalOpen(true);
+  };
+
+  const handleOpenEditModal = (artist: Musician) => {
+    setEditingArtistId(artist.id);
+    setUploadError(null);
+    setConfirmDeleteId(null);
+    setNewArtistForm({
+      name: artist.name,
+      honorific: artist.honorific || 'Master Musician',
+      lifespan: artist.lifespan || '',
+      tradition: artist.tradition,
+      instrument: artist.instrument,
+      instrumentFamily: artist.instrumentFamily,
+      gharana: artist.gharana,
+      guru: artist.lineage.guru,
+      disciples: artist.lineage.disciples.join(', '),
+      summary: artist.summary,
+      ragaName: artist.signatureRaga.name,
+      customImage: artist.customImage || null
+    });
+    setIsAddModalOpen(true);
+  };
+
+  const handleDeleteCustomMusician = (id: string) => {
+    stopTaalPlayback();
+    clearArohaTimeouts();
+    const remaining = customMusicians.filter((m) => m.id !== id);
+    setCustomMusicians(remaining);
+    setStudyNotes((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setStudiedIds((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setConfirmDeleteId(null);
+    if (selectedArtistId === id) {
+      setSelectedArtistId(remaining[0]?.id || INITIAL_MUSICIANS[0].id);
+      setDetailTab('overview');
+    }
+    flashBackupFeedback('Custom musician removed');
+  };
+
+  const isSelectedCustom = useMemo(
+    () => customMusicians.some((m) => m.id === selectedArtist.id),
+    [customMusicians, selectedArtist.id]
+  );
+
   const handleSaveNewMusician = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newArtistForm.name.trim() || !newArtistForm.instrument.trim()) return;
 
-    const newId = `custom-${Date.now()}`;
+    const targetId = editingArtistId || `custom-${Date.now()}`;
     const familyTimbreMap: Record<string, string> = {
       Strings: 'sitar',
       Percussion: 'percussion',
@@ -1780,10 +1871,14 @@ export default function App() {
       Composer: 'composer'
     };
 
-    const created: Musician = {
-      id: newId,
+    const existing = editingArtistId
+      ? customMusicians.find((m) => m.id === editingArtistId)
+      : undefined;
+
+    const saved: Musician = {
+      id: targetId,
       name: newArtistForm.name.trim(),
-      devanagari: 'कलाकार',
+      devanagari: existing?.devanagari || 'कलाकार',
       honorific: newArtistForm.honorific.trim() || 'Indian Musical Maestro',
       lifespan: newArtistForm.lifespan.trim() || 'Master Artist',
       tradition: newArtistForm.tradition,
@@ -1791,8 +1886,8 @@ export default function App() {
       instrumentFamily: newArtistForm.instrumentFamily,
       gharana: newArtistForm.gharana.trim() || `${newArtistForm.tradition} Lineage`,
       timbre: familyTimbreMap[newArtistForm.instrumentFamily] || 'sitar',
-      accentColor: '#E07A2B',
-      secondaryColor: '#D4A349',
+      accentColor: existing?.accentColor || '#E07A2B',
+      secondaryColor: existing?.secondaryColor || '#D4A349',
       portraitSvgType: familySvgMap[newArtistForm.instrumentFamily] || 'vocal',
       customImage: newArtistForm.customImage,
       summary:
@@ -1819,24 +1914,26 @@ export default function App() {
       lineage: {
         roots: newArtistForm.gharana.trim() || `${newArtistForm.tradition} Classical Tradition`,
         guru: newArtistForm.guru.trim() || 'Traditional Lineage Guru',
-        gurubhais: ['Fellow Gharana Disciples'],
+        gurubhais: existing?.lineage.gurubhais || ['Fellow Gharana Disciples'],
         disciples: newArtistForm.disciples
           ? newArtistForm.disciples.split(',').map((s) => s.trim()).filter(Boolean)
           : ['Next Generation Shishyas']
       },
-      signatureRaga: {
-        name: newArtistForm.ragaName.trim() || 'Raga Yaman',
-        devanagari: 'राग',
-        thaat: 'Kalyan / Classical Thaat',
-        timeOfDay: 'Evening Concert Hours',
-        mood: 'Expressive, meditative, and luminous',
-        aroha: ['S', 'R', 'G', 'M', 'P', 'D', 'N', "S'"],
-        avaroha: ["S'", 'N', 'D', 'P', 'M', 'G', 'R', 'S'],
-        pakad: ['N', 'R', 'G', 'M', 'P', 'R', 'S'],
-        notesExplanation:
-          'Interactive scale explorer tuned to play the ascending and descending notes associated with this artist.'
-      },
-      signatureTaal: {
+      signatureRaga: existing?.signatureRaga
+        ? { ...existing.signatureRaga, name: newArtistForm.ragaName.trim() || existing.signatureRaga.name }
+        : {
+            name: newArtistForm.ragaName.trim() || 'Raga Yaman',
+            devanagari: 'राग',
+            thaat: 'Kalyan / Classical Thaat',
+            timeOfDay: 'Evening Concert Hours',
+            mood: 'Expressive, meditative, and luminous',
+            aroha: ['S', 'R', 'G', 'M', 'P', 'D', 'N', "S'"],
+            avaroha: ["S'", 'N', 'D', 'P', 'M', 'G', 'R', 'S'],
+            pakad: ['N', 'R', 'G', 'M', 'P', 'R', 'S'],
+            notesExplanation:
+              'Interactive scale explorer tuned to play the ascending and descending notes associated with this artist.'
+          },
+      signatureTaal: existing?.signatureTaal || {
         name: 'Teentaal (16 Beats)',
         divisions: '4 + 4 + 4 + 4',
         bols: ['Dha', 'Dhin', 'Dhin', 'Dha', 'Dha', 'Dhin', 'Dhin', 'Dha', 'Dha', 'Tin', 'Tin', 'Ta', 'Ta', 'Dhin', 'Dhin', 'Dha'],
@@ -1844,32 +1941,26 @@ export default function App() {
       },
       listeningGuides: [
         {
-          title: `${newArtistForm.name} — Live Classical Recital`,
+          title: `${newArtistForm.name.trim()} — Live Classical Recital`,
           duration: 'Concert Recording',
-          focus: `Listen for phrasing, tonal purity on ${newArtistForm.instrument}, and rhythmic dialogue.`,
-          searchQuery: `${newArtistForm.name} ${newArtistForm.instrument} classical`
+          focus: `Listen for phrasing, tonal purity on ${newArtistForm.instrument.trim()}, and rhythmic dialogue.`,
+          searchQuery: `${newArtistForm.name.trim()} ${newArtistForm.instrument.trim()} classical`
         }
       ]
     };
 
-    setCustomMusicians((prev) => [created, ...prev]);
-    setSelectedArtistId(newId);
-    setDetailTab('overview');
+    if (editingArtistId) {
+      setCustomMusicians((prev) => prev.map((m) => (m.id === editingArtistId ? saved : m)));
+      flashBackupFeedback('Custom musician updated');
+    } else {
+      setCustomMusicians((prev) => [saved, ...prev]);
+      setSelectedArtistId(targetId);
+      setDetailTab('overview');
+      flashBackupFeedback('Custom musician added');
+    }
+
     setIsAddModalOpen(false);
-    setNewArtistForm({
-      name: '',
-      honorific: 'Master Musician',
-      lifespan: '',
-      tradition: 'Hindustani',
-      instrument: '',
-      instrumentFamily: 'Strings',
-      gharana: '',
-      guru: '',
-      disciples: '',
-      summary: '',
-      ragaName: 'Raga Yaman',
-      customImage: null
-    });
+    resetArtistForm();
   };
 
   const practiceQuestions = PRACTICE_QUESTIONS;
@@ -1942,7 +2033,7 @@ export default function App() {
               {/* Mobile Upload CTA */}
               <button
                 type="button"
-                onClick={() => setIsAddModalOpen(true)}
+                onClick={handleOpenAddModal}
                 aria-label="Add musician from photo"
                 className="lg:hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold shadow-md cursor-pointer"
               >
@@ -2002,7 +2093,7 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setIsAddModalOpen(true)}
+                onClick={handleOpenAddModal}
                 className="hidden lg:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#3A2112] hover:bg-[#4C2C18] text-[#FDE68A] border border-[#F59E0B]/75 text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
               >
                 <Upload className="w-4 h-4 text-[#FB923C]" aria-hidden="true" />
@@ -2024,7 +2115,7 @@ export default function App() {
               Explore biographies, Guru-Shishya lineages &amp; interactive ragas—or{' '}
               <button
                 type="button"
-                onClick={() => setIsAddModalOpen(true)}
+                onClick={handleOpenAddModal}
                 className="underline font-semibold text-[#FDE68A] hover:text-[#FB923C] transition cursor-pointer"
               >
                 upload photos &amp; names from your collection
@@ -2183,7 +2274,7 @@ export default function App() {
                   Gallery of Maestros ({filteredMusicians.length})
                 </h2>
                 <button
-                  onClick={() => setIsAddModalOpen(true)}
+                  onClick={handleOpenAddModal}
                   className="text-xs font-semibold text-[#FDE68A] hover:text-[#FB923C] flex items-center gap-1 transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Photo
@@ -2358,22 +2449,72 @@ export default function App() {
                     })}
                   </div>
 
-                  <button
-                    onClick={() =>
-                      setStudiedIds((prev) => ({
-                        ...prev,
-                        [selectedArtist.id]: !prev[selectedArtist.id]
-                      }))
-                    }
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                      studiedIds[selectedArtist.id]
-                        ? 'bg-emerald-900/85 text-emerald-100 border-emerald-400/80'
-                        : 'bg-[#2A2033] text-[#EDE9FE] border-[#C084FC]/55 hover:border-[#FDE047]'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    {studiedIds[selectedArtist.id] ? 'Studied' : 'Mark Studied'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isSelectedCustom && (
+                      confirmDeleteId === selectedArtist.id ? (
+                        <div
+                          role="group"
+                          aria-label={`Confirm deleting ${selectedArtist.name}`}
+                          className="inline-flex items-center gap-1.5 bg-rose-950/90 border border-rose-400/80 rounded-xl p-1"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomMusician(selectedArtist.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            Confirm Delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2.5 py-1.5 rounded-lg text-rose-100 hover:bg-rose-900/80 text-xs font-semibold transition cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(selectedArtist)}
+                            aria-label={`Edit ${selectedArtist.name}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#3A2112] hover:bg-[#4C2C18] text-[#FEF3C7] border border-[#F59E0B]/70 transition cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(selectedArtist.id)}
+                            aria-label={`Delete ${selectedArtist.name}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-950/80 hover:bg-rose-900 text-rose-100 border border-rose-400/70 transition cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+                            Delete
+                          </button>
+                        </>
+                      )
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStudiedIds((prev) => ({
+                          ...prev,
+                          [selectedArtist.id]: !prev[selectedArtist.id]
+                        }))
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                        studiedIds[selectedArtist.id]
+                          ? 'bg-emerald-900/85 text-emerald-100 border-emerald-400/80'
+                          : 'bg-[#2A2033] text-[#EDE9FE] border-[#C084FC]/55 hover:border-[#FDE047]'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                      {studiedIds[selectedArtist.id] ? 'Studied' : 'Mark Studied'}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -3465,10 +3606,12 @@ export default function App() {
             <div className="p-5 sm:p-6 bg-[#311C2F] border-b-2 border-[#F59E0B]/50 flex items-center justify-between">
               <div>
                 <h2 id="add-maestro-title" className="font-editorial text-2xl font-bold text-[#FEF3C7]">
-                  Add Maestro from Your Photo
+                  {editingArtistId ? 'Edit Custom Maestro' : 'Add Maestro from Your Photo'}
                 </h2>
                 <p className="text-xs text-[#F5D0FE]">
-                  Your photo will be framed inside a gold-leaf Jharokha arch in the gallery.
+                  {editingArtistId
+                    ? 'Update details or replace the portrait photo for your custom musician.'
+                    : 'Your photo will be framed inside a gold-leaf Jharokha arch in the gallery.'}
                 </p>
               </div>
               <button
@@ -3671,7 +3814,7 @@ export default function App() {
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold shadow-md hover:brightness-110 cursor-pointer"
                 >
-                  Add to Gallery
+                  {editingArtistId ? 'Save Changes' : 'Add to Gallery'}
                 </button>
               </div>
             </form>
