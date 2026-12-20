@@ -92,6 +92,11 @@ export default defineConfig({
   base: './',
   define: {
     'import.meta.env.VITE_SINGLEFILE': JSON.stringify('true'),
+    __APP_VERSION__: JSON.stringify(
+      (JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string }).version || '1.0.0',
+    ),
+    __BUILD_COMMIT__: JSON.stringify('offline'),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC'),
   },
   plugins: [react(), tailwindcss(), offlineSingleFilePlugin()],
   build: {

@@ -4138,7 +4138,15 @@ export default function App() {
           <p>
             <strong className="text-[#FDE68A]">Swara &amp; Parampara</strong> — Offline-ready interactive museum of Indian musical masters.
           </p>
-          <p>All notes, studied progress, and uploaded photos stay private on your device.</p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span>All notes, studied progress, and uploaded photos stay private on your device.</span>
+            <span
+              title={`Built ${__BUILD_TIME__}`}
+              className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#2B1F36] text-[#FDE68A] border border-[#F59E0B]/55"
+            >
+              v{__APP_VERSION__} • {__BUILD_COMMIT__}
+            </span>
+          </div>
         </div>
       </footer>
     </div>
