@@ -42,6 +42,10 @@
   animation: stringVibrate 0.14s ease-in-out infinite;
 }
 
+:root {
+  color-scheme: dark;
+}
+
 .drop-cap::first-letter {
   float: left;
   font-family: 'Cormorant Garamond', Georgia, serif;
@@ -49,7 +53,7 @@
   line-height: 0.85;
   padding-right: 0.65rem;
   padding-top: 0.2rem;
-  color: #d4a349;
+  color: #fbbf24;
   font-weight: 700;
 }
 
@@ -65,7 +69,7 @@ textarea,
 
 /* High-visibility keyboard focus indicator (WCAG 2.4.7 / 2.4.11) */
 :focus-visible {
-  outline: 2px solid #fde68a;
+  outline: 2.5px solid #fde047;
   outline-offset: 2px;
 }
 
@@ -77,8 +81,8 @@ textarea,
   z-index: 100;
   padding: 0.6rem 1rem;
   border-radius: 0.75rem;
-  background: #fde68a;
-  color: #120d0a;
+  background: #fde047;
+  color: #120c0a;
   font-weight: 700;
   font-size: 0.875rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
@@ -86,6 +90,40 @@ textarea,
 
 .skip-link:focus {
   left: 0.75rem;
+}
+
+/* Reinforce contrast when the user opts into higher contrast */
+@media (prefers-contrast: more) {
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    border-width: 2px;
+  }
+
+  :focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+  }
+}
+
+/* Windows High Contrast / Forced Colors Mode support */
+@media (forced-colors: active) {
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    border: 1px solid ButtonText;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 /* Respect user reduced-motion preferences */

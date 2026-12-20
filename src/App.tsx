@@ -901,9 +901,9 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
           cy={center}
           r={radius + 22}
           fill="none"
-          stroke="#D4A349"
-          strokeOpacity="0.2"
-          strokeWidth="1"
+          stroke="#A5B4FC"
+          strokeOpacity="0.45"
+          strokeWidth="1.25"
           strokeDasharray="4 4"
         />
         <circle
@@ -911,18 +911,18 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
           cy={center}
           r={radius}
           fill="none"
-          stroke="#D4A349"
-          strokeOpacity="0.35"
-          strokeWidth="1.5"
+          stroke="#818CF8"
+          strokeOpacity="0.6"
+          strokeWidth="1.75"
         />
         <circle
           cx={center}
           cy={center}
           r={54}
-          fill="#1B130E"
-          stroke="#D4A349"
-          strokeOpacity="0.4"
-          strokeWidth="1.5"
+          fill="#1E1B3A"
+          stroke="#FBBF24"
+          strokeOpacity="0.75"
+          strokeWidth="1.75"
         />
 
         {/* Center Taal Title */}
@@ -941,7 +941,7 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
           x={center}
           y={center + 9}
           textAnchor="middle"
-          fill="#D6C7B2"
+          fill="#E0E7FF"
           fontSize="10"
         >
           {totalBeats} Matras
@@ -950,9 +950,9 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
           x={center}
           y={center + 23}
           textAnchor="middle"
-          fill="#E07A2B"
+          fill="#5EEAD4"
           fontSize="9"
-          fontWeight="600"
+          fontWeight="700"
         >
           {taal.divisions}
         </text>
@@ -969,26 +969,26 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
           const isActive = currentBeatIndex === idx;
           const bolDesc = BOL_SOUND_GUIDE[bol] ? `, ${BOL_SOUND_GUIDE[bol]}` : '';
 
-          let fill = '#241912';
-          let stroke = '#785A32';
-          let textFill = '#F5EBDC';
+          let fill = '#272343';
+          let stroke = '#A5B4FC';
+          let textFill = '#F8FAFC';
 
           if (isActive) {
-            fill = '#E07A2B';
-            stroke = '#FDE68A';
-            textFill = '#120D0A';
+            fill = '#F97316';
+            stroke = '#FEF08A';
+            textFill = '#120C0A';
           } else if (isSam) {
-            fill = '#B8332A';
-            stroke = '#FDE68A';
+            fill = '#BE123C';
+            stroke = '#FDE047';
             textFill = '#FFFBEB';
           } else if (isKhali) {
-            fill = '#182625';
+            fill = '#0F4C4A';
             stroke = '#2DD4BF';
             textFill = '#CCFBF1';
           } else if (isTali) {
-            fill = '#3B2818';
-            stroke = '#D4A349';
-            textFill = '#FDE68A';
+            fill = '#4C2E0F';
+            stroke = '#FBBF24';
+            textFill = '#FEF3C7';
           }
 
           return (
@@ -1082,26 +1082,26 @@ const TaalAvartanWheel = ({ taal, currentBeatIndex, onSelectBeat }: TaalAvartanW
 const getTraditionChipStyle = (tradition: string): string => {
   switch (tradition) {
     case 'Carnatic':
-      return 'bg-[#1F6E6C]/30 text-teal-200 border border-teal-500/30';
+      return 'bg-[#0F4C4A] text-teal-100 border border-teal-400/75';
     case 'Folk & Devotional':
-      return 'bg-emerald-900/40 text-emerald-200 border border-emerald-500/35';
+      return 'bg-emerald-900/85 text-emerald-100 border border-emerald-400/75';
     case 'Film & Stage':
-      return 'bg-rose-900/40 text-rose-200 border border-rose-500/35';
+      return 'bg-rose-900/85 text-rose-100 border border-rose-400/75';
     default:
-      return 'bg-[#E07A2B]/20 text-amber-200 border border-amber-500/30';
+      return 'bg-amber-900/80 text-amber-100 border border-amber-400/75';
   }
 };
 
 const getTraditionHeroStyle = (tradition: string): string => {
   switch (tradition) {
     case 'Carnatic':
-      return 'bg-[#1F6E6C] text-teal-50';
+      return 'bg-[#0F766E] text-white border border-teal-300/70';
     case 'Folk & Devotional':
-      return 'bg-emerald-800 text-emerald-50';
+      return 'bg-emerald-700 text-white border border-emerald-300/70';
     case 'Film & Stage':
-      return 'bg-rose-800 text-rose-50';
+      return 'bg-rose-700 text-white border border-rose-300/70';
     default:
-      return 'bg-[#B8332A] text-amber-50';
+      return 'bg-[#C2410C] text-white border border-amber-300/70';
   }
 };
 
@@ -1752,20 +1752,20 @@ export default function App() {
               : ''}
       </div>
 
-      {/* Ambient Candlelight & Temple Radial Glows */}
+      {/* Ambient Temple Jewel Radial Glows */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(circle at 18% 12%, rgba(224, 122, 43, 0.13) 0%, transparent 45%), radial-gradient(circle at 84% 25%, rgba(184, 51, 42, 0.11) 0%, transparent 48%), radial-gradient(circle at 50% 90%, rgba(212, 163, 73, 0.08) 0%, transparent 50%)'
+            'radial-gradient(circle at 12% 10%, rgba(249, 115, 22, 0.2) 0%, transparent 45%), radial-gradient(circle at 88% 18%, rgba(190, 18, 60, 0.18) 0%, transparent 48%), radial-gradient(circle at 75% 88%, rgba(20, 184, 166, 0.16) 0%, transparent 48%), radial-gradient(circle at 22% 82%, rgba(129, 140, 248, 0.15) 0%, transparent 46%)'
         }}
       />
 
       {/* ====================================================================
           EDITORIAL HEADER & NAVIGATION SANCTUARY
       ==================================================================== */}
-      <header className="sticky top-0 z-30 bg-[#120D0A]/90 backdrop-blur-xl border-b border-[#D4A349]/25 shadow-[0_10px_30px_rgba(0,0,0,0.45)] font-ui">
+      <header className="sticky top-0 z-30 bg-[#1B1218]/95 backdrop-blur-xl border-b-2 border-[#F59E0B]/60 shadow-[0_10px_30px_rgba(0,0,0,0.55)] font-ui">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
             {/* Brand Identity with Devanagari Watermark */}
@@ -1773,25 +1773,25 @@ export default function App() {
               <div className="flex items-center gap-3.5 min-w-0">
                 <div
                   aria-hidden="true"
-                  className="relative w-11 h-11 shrink-0 rounded-2xl bg-gradient-to-br from-[#E07A2B] via-[#B8332A] to-[#451A03] p-[1px] shadow-[0_0_20px_rgba(224,122,43,0.35)]"
+                  className="relative w-11 h-11 shrink-0 rounded-2xl bg-gradient-to-br from-[#FBBF24] via-[#EA580C] to-[#BE123C] p-[1.5px] shadow-[0_0_22px_rgba(249,115,22,0.45)]"
                 >
                   <div className="w-full h-full rounded-2xl bg-[#1A110C] flex items-center justify-center text-[#FDE68A]">
-                    <span className="font-devanagari text-lg font-bold text-[#D4A349]">स्व</span>
+                    <span className="font-devanagari text-lg font-bold text-[#FBBF24]">स्व</span>
                   </div>
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2.5">
-                    <h1 className="font-editorial text-2xl sm:text-[26px] font-bold tracking-tight text-[#FAF3E6] leading-none truncate">
+                    <h1 className="font-editorial text-2xl sm:text-[26px] font-bold tracking-tight text-[#FDF6EA] leading-none truncate">
                       Swara &amp; Parampara
                     </h1>
                     <span
                       lang="hi"
-                      className="font-devanagari text-xs text-[#D4A349]/90 hidden sm:inline-block px-2 py-0.5 rounded-full bg-[#D4A349]/10 border border-[#D4A349]/30 shrink-0"
+                      className="font-devanagari text-xs text-[#FDE68A] hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-[#3A2112] border border-[#F59E0B]/70 shrink-0"
                     >
                       स्वर और परम्परा
                     </span>
                   </div>
-                  <p className="text-xs text-[#C7B69F] mt-1 truncate">
+                  <p className="text-xs text-[#DFCBB5] mt-1 truncate">
                     An Interactive Museum of Indian Maestros — Classical, Folk, Devotional &amp; Cinema
                   </p>
                 </div>
@@ -1802,7 +1802,7 @@ export default function App() {
                 type="button"
                 onClick={() => setIsAddModalOpen(true)}
                 aria-label="Add musician from photo"
-                className="lg:hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] text-xs font-bold shadow-md cursor-pointer"
+                className="lg:hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold shadow-md cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 Add
@@ -1813,7 +1813,7 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-2.5">
               <nav
                 aria-label="Primary sections"
-                className="flex items-center w-full sm:w-auto overflow-x-auto bg-[#1D140F] p-1 rounded-2xl border border-[#D4A349]/25 gap-1"
+                className="flex items-center w-full sm:w-auto overflow-x-auto bg-[#261B2E] p-1 rounded-2xl border border-[#C084FC]/55 gap-1"
               >
                 <button
                   type="button"
@@ -1821,8 +1821,8 @@ export default function App() {
                   aria-current={activeMode === 'learn' ? 'page' : undefined}
                   className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     activeMode === 'learn'
-                      ? 'bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] shadow-[0_2px_12px_rgba(212,163,73,0.35)]'
-                      : 'text-[#C7B69F] hover:text-[#FAF3E6]'
+                      ? 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] shadow-[0_2px_14px_rgba(251,191,36,0.45)]'
+                      : 'text-[#E9D5FF] hover:text-white hover:bg-[#362742]'
                   }`}
                 >
                   <BookOpen className="w-4 h-4" aria-hidden="true" />
@@ -1835,8 +1835,8 @@ export default function App() {
                   aria-current={activeMode === 'lineage' ? 'page' : undefined}
                   className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     activeMode === 'lineage'
-                      ? 'bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] shadow-[0_2px_12px_rgba(212,163,73,0.35)]'
-                      : 'text-[#C7B69F] hover:text-[#FAF3E6]'
+                      ? 'bg-gradient-to-r from-[#2DD4BF] to-[#0EA5E9] text-[#082F49] shadow-[0_2px_14px_rgba(45,212,191,0.4)]'
+                      : 'text-[#E9D5FF] hover:text-white hover:bg-[#362742]'
                   }`}
                 >
                   <GitBranch className="w-4 h-4" aria-hidden="true" />
@@ -1849,8 +1849,8 @@ export default function App() {
                   aria-current={activeMode === 'practice' ? 'page' : undefined}
                   className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     activeMode === 'practice'
-                      ? 'bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] shadow-[0_2px_12px_rgba(212,163,73,0.35)]'
-                      : 'text-[#C7B69F] hover:text-[#FAF3E6]'
+                      ? 'bg-gradient-to-r from-[#C084FC] to-[#F472B6] text-[#1E102E] shadow-[0_2px_14px_rgba(192,132,252,0.4)]'
+                      : 'text-[#E9D5FF] hover:text-white hover:bg-[#362742]'
                   }`}
                 >
                   <Award className="w-4 h-4" aria-hidden="true" />
@@ -1861,9 +1861,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(true)}
-                className="hidden lg:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#241811] hover:bg-[#2F1F16] text-[#FDE68A] border border-[#D4A349]/50 text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+                className="hidden lg:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#3A2112] hover:bg-[#4C2C18] text-[#FDE68A] border border-[#F59E0B]/75 text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
               >
-                <Upload className="w-4 h-4 text-[#E07A2B]" aria-hidden="true" />
+                <Upload className="w-4 h-4 text-[#FB923C]" aria-hidden="true" />
                 <span>+ Add Musician from Photo</span>
               </button>
             </div>
@@ -1874,16 +1874,16 @@ export default function App() {
       {/* ====================================================================
           AMBIENT TANPURA & STUDY PROGRESS RIBBON
       ==================================================================== */}
-      <div className="relative z-10 bg-[#18110C]/90 border-b border-[#D4A349]/15 font-ui">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#D6C7B2]">
+      <div className="relative z-10 bg-[#1A2426]/95 border-b border-teal-400/45 font-ui">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#E2E8F0]">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#D4A349] shrink-0" aria-hidden="true" />
+            <Sparkles className="w-4 h-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
             <span>
               Explore biographies, Guru-Shishya lineages &amp; interactive ragas—or{' '}
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(true)}
-                className="underline font-semibold text-[#FDE68A] hover:text-[#E07A2B] transition cursor-pointer"
+                className="underline font-semibold text-[#FDE68A] hover:text-[#FB923C] transition cursor-pointer"
               >
                 upload photos &amp; names from your collection
               </button>{' '}
@@ -1893,10 +1893,10 @@ export default function App() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-medium ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
                 isOnline
-                  ? 'bg-emerald-950/50 text-emerald-300 border-emerald-500/35'
-                  : 'bg-amber-950/70 text-amber-200 border-amber-400/50'
+                  ? 'bg-emerald-900/75 text-emerald-100 border-emerald-400/70'
+                  : 'bg-amber-900/80 text-amber-100 border-amber-400/75'
               }`}
               title={
                 isOnline
@@ -1908,7 +1908,7 @@ export default function App() {
               {isOnline ? 'Offline Ready' : 'Offline Mode'}
             </span>
 
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#C7B69F]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#E2E8F0]">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
               {studiedCount} / {musicians.length} Studied
             </span>
@@ -1918,10 +1918,10 @@ export default function App() {
               type="button"
               aria-pressed={showMuseumPhotos}
               onClick={() => setShowMuseumPhotos((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold border bg-[#221710] text-[#FDE68A] border-[#D4A349]/35 hover:border-[#D4A349] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold border bg-[#2B1F36] text-[#F3E8FF] border-[#C084FC]/70 hover:bg-[#3A2A48] transition cursor-pointer"
               title="Switch between museum portraits and illustrated instrument medallions"
             >
-              <ImageIcon className="w-3.5 h-3.5 text-[#E07A2B]" aria-hidden="true" />
+              <ImageIcon className="w-3.5 h-3.5 text-[#E879F9]" aria-hidden="true" />
               {showMuseumPhotos ? 'Portraits: Museum Photos' : 'Portraits: Instrument Art'}
             </button>
 
@@ -1932,8 +1932,8 @@ export default function App() {
               onClick={handleToggleTanpura}
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold border transition cursor-pointer ${
                 tanpuraActive
-                  ? 'bg-[#B8332A]/90 text-amber-50 border-[#FDE68A]/60 shadow-[0_0_16px_rgba(224,122,43,0.45)]'
-                  : 'bg-[#221710] text-[#FDE68A] border-[#D4A349]/40 hover:border-[#D4A349]'
+                  ? 'bg-[#BE123C] text-white border-[#FDE047] shadow-[0_0_18px_rgba(244,63,94,0.55)]'
+                  : 'bg-[#3A2112] text-[#FEF3C7] border-[#F59E0B]/75 hover:bg-[#4C2C18]'
               }`}
             >
               {/* 4 Mini Tanpura Strings */}
@@ -1942,7 +1942,7 @@ export default function App() {
                   <span
                     key={s}
                     className={`w-[1.5px] h-full bg-[#FDE68A] rounded-full ${
-                      tanpuraActive ? 'animate-string-vibrate' : 'opacity-60'
+                      tanpuraActive ? 'animate-string-vibrate' : 'opacity-75'
                     }`}
                     style={{ animationDelay: `${s * 40}ms` }}
                   />
@@ -1963,15 +1963,15 @@ export default function App() {
           tabIndex={-1}
           className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 font-ui outline-none"
         >
-          {/* Ornate Filter & Search Bar */}
-          <div className="bg-[#1B130E]/90 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 border border-[#D4A349]/25 shadow-lg mb-6 flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
+          {/* Ornate Filter & Search Bar — Distinct Royal Plum Container */}
+          <div className="bg-[#23182B]/95 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 border-2 border-[#A855F7]/55 shadow-lg mb-6 flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
             <div className="relative flex-1 xl:max-w-xs">
               <label htmlFor="maestro-search" className="sr-only">
                 Search maestro, instrument, gharana, or guru
               </label>
               <Search
                 aria-hidden="true"
-                className="w-4 h-4 text-[#D4A349]/70 absolute left-3.5 top-1/2 -translate-y-1/2"
+                className="w-4 h-4 text-[#E9D5FF] absolute left-3.5 top-1/2 -translate-y-1/2"
               />
               <input
                 id="maestro-search"
@@ -1979,7 +1979,7 @@ export default function App() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search maestro, instrument, gharana, or guru..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#120D0A] border border-[#D4A349]/25 text-sm text-[#FAF3E6] placeholder-[#A89680] focus:outline-none focus:border-[#D4A349]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#140E1A] border border-[#C084FC]/60 text-sm text-[#FAF5FF] placeholder-[#C4B5FD] focus:outline-none focus:border-[#FDE047]"
               />
             </div>
 
@@ -1988,7 +1988,7 @@ export default function App() {
               <div
                 role="group"
                 aria-label="Filter by musical tradition"
-                className="flex flex-wrap items-center bg-[#120D0A] p-1 rounded-xl border border-[#D4A349]/20 text-xs font-semibold gap-0.5"
+                className="flex flex-wrap items-center bg-[#140E1A] p-1 rounded-xl border border-[#FB7185]/55 text-xs font-semibold gap-0.5"
               >
                 {['All', 'Hindustani', 'Carnatic', 'Folk & Devotional', 'Film & Stage'].map((trad) => (
                   <button
@@ -1998,8 +1998,8 @@ export default function App() {
                     onClick={() => setTraditionFilter(trad)}
                     className={`px-2.5 py-2 sm:py-1.5 rounded-lg transition cursor-pointer ${
                       traditionFilter === trad
-                        ? 'bg-[#B8332A] text-amber-50 shadow-sm'
-                        : 'text-[#C7B69F] hover:text-[#FAF3E6]'
+                        ? 'bg-[#BE123C] text-white shadow-sm'
+                        : 'text-[#E9D5FF] hover:text-white hover:bg-[#2B1D36]'
                     }`}
                   >
                     {trad === 'All' ? 'All Traditions' : trad}
@@ -2011,7 +2011,7 @@ export default function App() {
               <div
                 role="group"
                 aria-label="Filter by instrument family"
-                className="flex flex-wrap items-center bg-[#120D0A] p-1 rounded-xl border border-[#D4A349]/20 text-xs font-semibold gap-0.5"
+                className="flex flex-wrap items-center bg-[#140E1A] p-1 rounded-xl border border-[#F59E0B]/55 text-xs font-semibold gap-0.5"
               >
                 {['All', 'Strings', 'Percussion', 'Vocal', 'Wind', 'Composer'].map((fam) => (
                   <button
@@ -2021,8 +2021,8 @@ export default function App() {
                     onClick={() => setFamilyFilter(fam)}
                     className={`px-2.5 py-2 sm:py-1.5 rounded-lg transition cursor-pointer ${
                       familyFilter === fam
-                        ? 'bg-[#D4A349] text-[#120D0A] shadow-sm'
-                        : 'text-[#C7B69F] hover:text-[#FAF3E6]'
+                        ? 'bg-[#F59E0B] text-[#120C0A] shadow-sm font-bold'
+                        : 'text-[#FDE68A] hover:text-white hover:bg-[#3A2112]'
                     }`}
                   >
                     {fam}
@@ -2037,19 +2037,19 @@ export default function App() {
             {/* LEFT COLUMN: Gallery Roster of Master Musicians */}
             <aside className="lg:col-span-4 space-y-3">
               <div className="flex items-center justify-between px-1">
-                <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-[#D4A349]">
+                <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-[#FBBF24]">
                   Gallery of Maestros ({filteredMusicians.length})
                 </h2>
                 <button
                   onClick={() => setIsAddModalOpen(true)}
-                  className="text-xs font-semibold text-[#FDE68A] hover:text-[#E07A2B] flex items-center gap-1 transition"
+                  className="text-xs font-semibold text-[#FDE68A] hover:text-[#FB923C] flex items-center gap-1 transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Photo
                 </button>
               </div>
 
               {filteredMusicians.length === 0 ? (
-                <div className="bg-[#1B130E] rounded-2xl p-6 border border-[#D4A349]/25 text-center space-y-2">
+                <div className="bg-[#23182B] rounded-2xl p-6 border border-[#C084FC]/55 text-center space-y-2">
                   <p className="text-sm font-medium text-[#FAF3E6]">No maestros match those filters.</p>
                   <button
                     onClick={() => {
@@ -2057,7 +2057,7 @@ export default function App() {
                       setFamilyFilter('All');
                       setSearchQuery('');
                     }}
-                    className="text-xs font-semibold text-[#D4A349] underline"
+                    className="text-xs font-semibold text-[#FDE68A] underline cursor-pointer"
                   >
                     Reset filters
                   </button>
@@ -2077,14 +2077,14 @@ export default function App() {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => handleSelectArtist(artist.id)}
-                        className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center gap-3.5 relative overflow-hidden cursor-pointer ${
+                        className={`w-full text-left p-3 rounded-2xl border-2 transition-all flex items-center gap-3.5 relative overflow-hidden cursor-pointer ${
                           isSelected
-                            ? 'bg-gradient-to-r from-[#2A1C13] to-[#1E140E] border-[#D4A349] shadow-[0_8px_24px_rgba(212,163,73,0.18)]'
-                            : 'bg-[#19120D]/90 hover:bg-[#221811] border-[#D4A349]/20 hover:border-[#D4A349]/50'
+                            ? 'bg-gradient-to-r from-[#3D2212] to-[#2B192E] border-[#FBBF24] shadow-[0_8px_24px_rgba(251,191,36,0.28)]'
+                            : 'bg-[#211714]/95 hover:bg-[#2C1F1A] border-[#D4A349]/45 hover:border-[#FBBF24]/80'
                         }`}
                       >
                         {isSelected && (
-                          <div aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#FDE68A] via-[#E07A2B] to-[#B8332A]" />
+                          <div aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#FDE047] via-[#F97316] to-[#E11D48]" />
                         )}
 
                         <JharokhaPortrait
@@ -2111,16 +2111,16 @@ export default function App() {
                               </span>
                             )}
                           </div>
-                          <h3 className="font-editorial font-bold text-[#FAF3E6] text-lg leading-tight truncate mt-1">
+                          <h3 className="font-editorial font-bold text-[#FDF6EA] text-lg leading-tight truncate mt-1">
                             {artist.name}
                           </h3>
-                          <p className="text-xs text-[#C7B69F] truncate">{artist.gharana}</p>
+                          <p className="text-xs text-[#DFCBB5] truncate">{artist.gharana}</p>
                         </div>
 
                         <ChevronRight
                           aria-hidden="true"
                           className={`w-4 h-4 shrink-0 transition-transform ${
-                            isSelected ? 'text-[#D4A349] translate-x-0.5' : 'text-[#8C7A65]'
+                            isSelected ? 'text-[#FDE047] translate-x-0.5' : 'text-[#C9B8A3]'
                           }`}
                         />
                       </button>
@@ -2134,7 +2134,7 @@ export default function App() {
             <section
               ref={dossierSectionRef}
               aria-label={`Dossier for ${selectedArtist.name}`}
-              className="lg:col-span-8 bg-[#1B130E]/95 backdrop-blur-md rounded-3xl border border-[#D4A349]/35 shadow-[0_20px_50px_rgba(0,0,0,0.55)] overflow-hidden relative scroll-mt-24"
+              className="lg:col-span-8 bg-[#1E1619]/95 backdrop-blur-md rounded-3xl border-2 border-[#F59E0B]/60 shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden relative scroll-mt-24"
             >
               {/* Ornate Corner Filigree */}
               <MandalaCorner className="w-16 h-16 absolute top-0 left-0 pointer-events-none" />
@@ -2142,9 +2142,9 @@ export default function App() {
 
               {/* Hero Maestro Banner */}
               <div
-                className="p-6 sm:p-8 border-b border-[#D4A349]/25 relative"
+                className="p-6 sm:p-8 border-b-2 border-[#F59E0B]/45 relative"
                 style={{
-                  background: `radial-gradient(circle at 85% 20%, ${selectedArtist.accentColor}28 0%, transparent 55%), linear-gradient(180deg, #241811 0%, #1B130E 100%)`
+                  background: `radial-gradient(circle at 85% 20%, ${selectedArtist.accentColor}40 0%, transparent 58%), linear-gradient(135deg, #331B1A 0%, #24182B 55%, #1E1619 100%)`
                 }}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center gap-6">
@@ -2189,7 +2189,7 @@ export default function App() {
                 </div>
 
                 {/* Dossier Navigation Tabs */}
-                <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pt-5 border-t border-[#D4A349]/20">
+                <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pt-5 border-t border-[#F59E0B]/35">
                   <div className="flex flex-wrap gap-2">
                     {[
                       { id: 'overview', label: 'Biography & Artistry', icon: Feather },
@@ -2202,10 +2202,10 @@ export default function App() {
                         <button
                           key={tab.id}
                           onClick={() => setDetailTab(tab.id)}
-                          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                             active
-                              ? 'bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] shadow-[0_4px_15px_rgba(212,163,73,0.3)]'
-                              : 'bg-[#120D0A]/80 text-[#D6C7B2] hover:text-[#FAF3E6] border border-[#D4A349]/25'
+                              ? 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] shadow-[0_4px_16px_rgba(251,191,36,0.4)] font-bold'
+                              : 'bg-[#2A2033] text-[#EDE9FE] hover:text-white hover:bg-[#3A2D46] border border-[#C084FC]/55'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -2222,10 +2222,10 @@ export default function App() {
                         [selectedArtist.id]: !prev[selectedArtist.id]
                       }))
                     }
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                       studiedIds[selectedArtist.id]
-                        ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50'
-                        : 'bg-[#120D0A]/70 text-[#B8A690] border-[#D4A349]/25 hover:border-[#D4A349]'
+                        ? 'bg-emerald-900/85 text-emerald-100 border-emerald-400/80'
+                        : 'bg-[#2A2033] text-[#EDE9FE] border-[#C084FC]/55 hover:border-[#FDE047]'
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -2240,15 +2240,15 @@ export default function App() {
               {detailTab === 'overview' && (
                 <div className="p-6 sm:p-8 space-y-8">
                   {/* Editorial Drop-Cap Biography */}
-                  <div>
+                  <div className="bg-[#261B14] rounded-2xl p-5 sm:p-6 border-2 border-[#D4A349]/50 shadow-md">
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="font-editorial text-2xl font-bold text-[#FDE68A] flex items-center gap-2">
-                        <BookOpen className="w-5 h-5 text-[#E07A2B]" />
+                        <BookOpen className="w-5 h-5 text-[#FB923C]" />
                         Life &amp; Artistic Journey
                       </h3>
                       <LotusDivider className="w-32 h-5 hidden sm:block" />
                     </div>
-                    <div className="space-y-4 text-sm sm:text-[15px] text-[#E6D9C6] leading-relaxed">
+                    <div className="space-y-4 text-sm sm:text-[15px] text-[#F5EBE0] leading-relaxed">
                       {selectedArtist.biography.map((para, i) => (
                         <p key={i} className={i === 0 ? 'drop-cap' : ''}>
                           {para}
@@ -2257,69 +2257,69 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Signature Milestones Timeline */}
+                  {/* Signature Milestones Timeline — Royal Indigo */}
                   {selectedArtist.milestones && (
-                    <div className="bg-[#140E0A] rounded-2xl p-5 border border-[#D4A349]/20">
-                      <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#D4A349] mb-4">
+                    <div className="bg-[#1C1B3A] rounded-2xl p-5 sm:p-6 border-2 border-[#818CF8]/70 shadow-md">
+                      <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#C7D2FE] mb-4">
                         Key Historical Milestones
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         {selectedArtist.milestones.map((m, idx) => (
                           <div key={idx} className="flex items-start gap-3">
-                            <span className="px-2.5 py-1 rounded-lg bg-[#D4A349]/15 border border-[#D4A349]/40 text-[#FDE68A] font-editorial font-bold text-sm shrink-0">
+                            <span className="px-2.5 py-1 rounded-lg bg-[#312E81] border border-[#A5B4FC]/80 text-[#FDE047] font-editorial font-bold text-sm shrink-0">
                               {m.year}
                             </span>
-                            <p className="text-xs text-[#D6C7B2] leading-relaxed pt-0.5">{m.event}</p>
+                            <p className="text-xs sm:text-[13px] text-[#E0E7FF] leading-relaxed pt-0.5">{m.event}</p>
                           </div>
                         ))}
                       </div>
                     </div>
                   )}
 
-                  {/* Stylistic Hallmarks */}
-                  <div>
-                    <h3 className="font-editorial text-2xl font-bold text-[#FDE68A] mb-3.5 flex items-center gap-2">
-                      <Sparkles className="w-5 h-5 text-[#E07A2B]" />
+                  {/* Stylistic Hallmarks — Banarasi Crimson-Rose */}
+                  <div className="bg-[#341621] rounded-2xl p-5 sm:p-6 border-2 border-[#FB7185]/65 shadow-md">
+                    <h3 className="font-editorial text-2xl font-bold text-[#FFE4E6] mb-3.5 flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-[#FBBF24]" />
                       Signature Stylistic Hallmarks
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       {selectedArtist.styleHallmarks.map((item, idx) => (
                         <div
                           key={idx}
-                          className="p-4 rounded-2xl bg-gradient-to-b from-[#241811] to-[#17100B] border border-[#D4A349]/30 space-y-2 shadow-sm"
+                          className="p-4 rounded-2xl bg-gradient-to-b from-[#4A1C2C] to-[#2B111B] border border-[#FDA4AF]/60 space-y-2 shadow-sm"
                         >
-                          <div className="w-7 h-7 rounded-lg bg-[#E07A2B]/20 border border-[#E07A2B]/40 flex items-center justify-center text-[#FDE68A] font-editorial font-bold">
+                          <div className="w-7 h-7 rounded-lg bg-[#BE123C] border border-[#FDE047]/80 flex items-center justify-center text-[#FEF08A] font-editorial font-bold">
                             {idx + 1}
                           </div>
-                          <h4 className="font-bold text-sm text-[#FAF3E6]">{item.term}</h4>
-                          <p className="text-xs text-[#C7B69F] leading-relaxed">{item.desc}</p>
+                          <h4 className="font-bold text-sm text-white">{item.term}</h4>
+                          <p className="text-xs text-[#FFE4E6] leading-relaxed">{item.desc}</p>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  {/* Embedded Personal Study Notes Scratchpad */}
-                  <div className="pt-2 border-t border-[#D4A349]/20 space-y-2.5">
+                  {/* Embedded Personal Study Notes Scratchpad — Tulsi Emerald */}
+                  <div className="p-5 rounded-2xl bg-[#132920] border-2 border-[#34D399]/65 space-y-3 shadow-md">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-[#D4A349] flex items-center gap-1.5">
-                        <FileText className="w-4 h-4" />
+                      <label className="text-xs font-bold uppercase tracking-wider text-[#A7F3D0] flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-[#34D399]" />
                         Personal Listening &amp; Photo Collection Notes
                       </label>
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                        <span className="text-emerald-400">
+                        <span className="text-emerald-200 font-medium">
                           {backupFeedback || 'Saved locally on this device'}
                         </span>
                         <button
                           type="button"
                           onClick={handleExportBackup}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#241811] hover:bg-[#332218] text-[#FDE68A] border border-[#D4A349]/35 font-semibold transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#064E3B] hover:bg-[#065F46] text-[#ECFDF5] border border-[#34D399]/70 font-semibold transition cursor-pointer"
                           title="Export your notes, studied checkmarks, and custom musicians as a JSON backup file"
                         >
                           <Download className="w-3 h-3" />
                           Export Backup
                         </button>
                         <label
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#241811] hover:bg-[#332218] text-[#D6C7B2] hover:text-[#FDE68A] border border-[#D4A349]/30 font-semibold transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#064E3B] hover:bg-[#065F46] text-[#A7F3D0] hover:text-white border border-[#34D399]/60 font-semibold transition cursor-pointer"
                           title="Restore notes, studied checkmarks, and custom musicians from a JSON backup file"
                         >
                           <Upload className="w-3 h-3" />
@@ -2343,23 +2343,23 @@ export default function App() {
                         }))
                       }
                       placeholder={`Jot down observations about ${selectedArtist.name}’s posture, instrument, or recordings...`}
-                      className="w-full p-3.5 rounded-2xl bg-[#120D0A] border border-[#D4A349]/25 text-xs sm:text-sm text-[#FAF3E6] placeholder-[#786652] focus:outline-none focus:border-[#D4A349]"
+                      className="w-full p-3.5 rounded-2xl bg-[#0B1913] border border-[#34D399]/60 text-xs sm:text-sm text-[#ECFDF5] placeholder-[#6EE7B7]/70 focus:outline-none focus:border-[#FDE047]"
                     />
                   </div>
 
-                  {/* Direct Prompt to Sound Lab */}
-                  <div className="p-4 rounded-2xl bg-gradient-to-r from-[#2D1C12] via-[#241710] to-[#1F2928] border border-[#D4A349]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {/* Direct Prompt to Sound Lab — Saffron to Peacock Teal */}
+                  <div className="p-5 rounded-2xl bg-gradient-to-r from-[#45210C] via-[#3A1B29] to-[#0F3836] border-2 border-[#FBBF24]/75 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
                     <div>
-                      <p className="font-editorial text-lg font-bold text-[#FDE68A]">
+                      <p className="font-editorial text-xl font-bold text-[#FDE68A]">
                         Experience {selectedArtist.signatureRaga.name} &amp; {selectedArtist.signatureTaal.name}
                       </p>
-                      <p className="text-xs text-[#D6C7B2]">
+                      <p className="text-xs sm:text-sm text-[#F1F5F9]">
                         Enter the Sound Lab to pluck their Raga scale, spin the Taal wheel, and listen to iconic recitals.
                       </p>
                     </div>
                     <button
                       onClick={() => setDetailTab('studio')}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] text-xs font-bold shadow-md hover:brightness-110 transition shrink-0"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold shadow-md hover:brightness-110 transition shrink-0 cursor-pointer"
                     >
                       <Music className="w-4 h-4" />
                       Open Raga &amp; Taal Lab
@@ -2373,8 +2373,8 @@ export default function App() {
               ============================================================ */}
               {detailTab === 'lineage' && (
                 <div className="p-6 sm:p-8 space-y-6">
-                  <div className="bg-[#140E0A] p-4 rounded-2xl border border-[#D4A349]/25 text-xs sm:text-sm text-[#D6C7B2] flex items-start gap-3">
-                    <span className="font-devanagari text-xl text-[#D4A349] font-bold shrink-0">गुरु</span>
+                  <div className="bg-[#231936] p-4 rounded-2xl border-2 border-[#C084FC]/60 text-xs sm:text-sm text-[#EDE9FE] flex items-start gap-3">
+                    <span className="font-devanagari text-2xl text-[#FDE047] font-bold shrink-0">गुरु</span>
                     <p>
                       <strong className="text-[#FDE68A]">Guru–Shishya Parampara:</strong> Indian classical artistry is passed directly from master (<em>Guru</em>) to disciple (<em>Shishya</em>) across generations, preserving distinctive stylistic schools called <em>Gharanas</em> (Hindustani) or <em>Banis</em> (Carnatic).
                     </p>
@@ -2382,29 +2382,29 @@ export default function App() {
 
                   {/* Illuminated Vertical Lineage Architecture */}
                   <div className="flex flex-col items-center space-y-1 py-2">
-                    {/* Gharana Origin */}
-                    <div className="w-full max-w-md p-4 rounded-2xl bg-[#221710] border border-[#D4A349]/40 text-center shadow-md">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4A349]">
+                    {/* Gharana Origin — Royal Amethyst */}
+                    <div className="w-full max-w-md p-4 rounded-2xl bg-[#2E1B3F] border-2 border-[#C084FC]/75 text-center shadow-md">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#E9D5FF]">
                         Gharana / Bani Foundation
                       </span>
-                      <p className="font-editorial font-bold text-[#FAF3E6] text-xl mt-0.5">
+                      <p className="font-editorial font-bold text-white text-xl mt-0.5">
                         {selectedArtist.gharana}
                       </p>
-                      <p className="text-xs text-[#B8A690] mt-0.5">{selectedArtist.lineage.roots}</p>
+                      <p className="text-xs text-[#DDD6FE] mt-0.5">{selectedArtist.lineage.roots}</p>
                     </div>
 
                     {/* Glowing Gold Filament */}
-                    <div className="h-7 w-[2px] bg-gradient-to-b from-[#D4A349] to-[#E07A2B]" />
+                    <div className="h-7 w-[3px] bg-gradient-to-b from-[#C084FC] to-[#FBBF24]" />
 
-                    {/* Guru */}
+                    {/* Guru — Marigold Gold */}
                     {(() => {
                       const linkedGuru = findLinkedMusician(selectedArtist.lineage.guru);
                       return (
-                        <div className="w-full max-w-md p-4 rounded-2xl bg-[#18110C] border-2 border-[#D4A349]/60 text-center shadow-[0_0_25px_rgba(212,163,73,0.15)]">
-                          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#E07A2B]">
+                        <div className="w-full max-w-md p-4 rounded-2xl bg-[#3D260C] border-2 border-[#FBBF24] text-center shadow-[0_0_25px_rgba(251,191,36,0.28)]">
+                          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#FDE68A]">
                             Guru (Master Mentor)
                           </span>
-                          <p className="font-editorial font-bold text-[#FDE68A] text-2xl mt-0.5">
+                          <p className="font-editorial font-bold text-[#FEF08A] text-2xl mt-0.5">
                             {selectedArtist.lineage.guru}
                           </p>
                           {linkedGuru && (
@@ -2413,7 +2413,7 @@ export default function App() {
                                 setSelectedArtistId(linkedGuru.id);
                                 setDetailTab('overview');
                               }}
-                              className="mt-2 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#D4A349]/20 hover:bg-[#D4A349] text-[#FDE68A] hover:text-[#120D0A] border border-[#D4A349]/50 text-xs font-semibold transition cursor-pointer"
+                              className="mt-2 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-[#120C0A] border border-[#FEF08A] text-xs font-bold transition cursor-pointer"
                             >
                               Explore {linkedGuru.name} →
                             </button>
@@ -2422,25 +2422,25 @@ export default function App() {
                       );
                     })()}
 
-                    <div className="h-7 w-[2px] bg-gradient-to-b from-[#E07A2B] to-[#FDE68A]" />
+                    <div className="h-7 w-[3px] bg-gradient-to-b from-[#FBBF24] to-[#FB7185]" />
 
-                    {/* Featured Maestro Medallion Card */}
-                    <div className="w-full max-w-md p-4 rounded-2xl bg-gradient-to-r from-[#B8332A] via-[#9A3412] to-[#78350F] border border-[#FDE68A]/70 text-center shadow-[0_10px_30px_rgba(184,51,42,0.4)]">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#FDE68A]">
+                    {/* Featured Maestro Medallion Card — Sindoor Crimson & Saffron */}
+                    <div className="w-full max-w-md p-4 rounded-2xl bg-gradient-to-r from-[#BE123C] via-[#C2410C] to-[#9A3412] border-2 border-[#FDE047] text-center shadow-[0_10px_30px_rgba(225,29,72,0.45)]">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#FEF08A]">
                         Featured Maestro
                       </span>
                       <p className="font-editorial font-bold text-white text-2xl mt-0.5">
                         {selectedArtist.name}
                       </p>
-                      <p className="text-xs text-amber-100/90">{selectedArtist.instrument}</p>
+                      <p className="text-xs text-amber-100">{selectedArtist.instrument}</p>
                     </div>
 
-                    <div className="h-7 w-[2px] bg-gradient-to-b from-[#FDE68A] to-[#1F6E6C]" />
+                    <div className="h-7 w-[3px] bg-gradient-to-b from-[#FDE047] to-[#2DD4BF]" />
 
                     {/* Gurubhais & Disciples */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full pt-1">
-                      <div className="p-4 rounded-2xl bg-[#140E0A] border border-[#D4A349]/25">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#B8A690] block mb-2.5">
+                      <div className="p-4 rounded-2xl bg-[#1C1B3A] border-2 border-[#818CF8]/75 shadow-md">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#C7D2FE] block mb-2.5">
                           Gurubhais (Fellow Disciples)
                         </span>
                         <div className="flex flex-wrap gap-2">
@@ -2453,14 +2453,14 @@ export default function App() {
                                   setSelectedArtistId(linked.id);
                                   setDetailTab('overview');
                                 }}
-                                className="px-3 py-1 rounded-xl bg-[#2A1D13] hover:bg-[#D4A349] text-[#FDE68A] hover:text-[#120D0A] border border-[#D4A349]/60 text-xs font-semibold transition cursor-pointer"
+                                className="px-3 py-1 rounded-xl bg-[#312E81] hover:bg-[#818CF8] text-[#EEF2FF] hover:text-[#1E1B4B] border border-[#A5B4FC]/80 text-xs font-semibold transition cursor-pointer"
                               >
                                 {gb} →
                               </button>
                             ) : (
                               <span
                                 key={i}
-                                className="px-3 py-1 rounded-xl bg-[#221710] border border-[#D4A349]/30 text-xs font-medium text-[#FAF3E6]"
+                                className="px-3 py-1 rounded-xl bg-[#272452] border border-[#818CF8]/55 text-xs font-medium text-[#E0E7FF]"
                               >
                                 {gb}
                               </span>
@@ -2469,8 +2469,8 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-[#13201F] border border-teal-500/35">
-                        <span className="text-xs font-bold uppercase tracking-wider text-teal-300 block mb-2.5">
+                      <div className="p-4 rounded-2xl bg-[#0F2E2D] border-2 border-[#2DD4BF]/75 shadow-md">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#99F6E4] block mb-2.5">
                           Shishyas (Disciples &amp; Torchbearers)
                         </span>
                         <div className="flex flex-wrap gap-2">
@@ -2483,14 +2483,14 @@ export default function App() {
                                   setSelectedArtistId(linked.id);
                                   setDetailTab('overview');
                                 }}
-                                className="px-3 py-1 rounded-xl bg-[#13312F] hover:bg-teal-300 text-teal-100 hover:text-[#0D1716] border border-teal-400/70 text-xs font-semibold transition cursor-pointer"
+                                className="px-3 py-1 rounded-xl bg-[#115E59] hover:bg-[#5EEAD4] text-teal-50 hover:text-[#042F2E] border border-[#5EEAD4]/80 text-xs font-semibold transition cursor-pointer"
                               >
                                 {disc} →
                               </button>
                             ) : (
                               <span
                                 key={i}
-                                className="px-3 py-1 rounded-xl bg-[#0D1716] border border-teal-400/40 text-xs font-semibold text-teal-100"
+                                className="px-3 py-1 rounded-xl bg-[#133A38] border border-[#2DD4BF]/55 text-xs font-semibold text-teal-100"
                               >
                                 {disc}
                               </span>
@@ -2508,36 +2508,36 @@ export default function App() {
               ============================================================ */}
               {detailTab === 'studio' && (
                 <div className="p-6 sm:p-8 space-y-8">
-                  {/* 1. Swar-Mandal Interactive Raga Scale Explorer */}
-                  <div className="rounded-2xl border border-[#D4A349]/35 bg-[#140E0A] p-5 sm:p-6 space-y-5 relative overflow-hidden">
+                  {/* 1. Swar-Mandal Interactive Raga Scale Explorer — Warm Terracotta & Saffron */}
+                  <div className="rounded-2xl border-2 border-[#F59E0B]/70 bg-[#2A1812] p-5 sm:p-6 space-y-5 relative overflow-hidden shadow-lg">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#E07A2B]">
+                          <span className="text-xs font-bold uppercase tracking-wider text-[#FDBA74]">
                             Signature Raga Swar-Mandal
                           </span>
                           {selectedArtist.signatureRaga.devanagari && (
-                            <span className="font-devanagari text-xs text-[#D4A349]">
+                            <span className="font-devanagari text-xs text-[#FDE68A]">
                               ({selectedArtist.signatureRaga.devanagari})
                             </span>
                           )}
                         </div>
-                        <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-[#FAF3E6]">
+                        <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-[#FDF6EA]">
                           {selectedArtist.signatureRaga.name}
                         </h3>
-                        <p className="text-xs text-[#C7B69F] mt-0.5">
-                          <strong className="text-[#FDE68A]">Thaat:</strong> {selectedArtist.signatureRaga.thaat} •{' '}
-                          <strong className="text-[#FDE68A]">Prahar (Time):</strong> {selectedArtist.signatureRaga.timeOfDay}
+                        <p className="text-xs text-[#FDE68A]/90 mt-0.5">
+                          <strong className="text-[#FDE047]">Thaat:</strong> {selectedArtist.signatureRaga.thaat} •{' '}
+                          <strong className="text-[#FDE047]">Prahar (Time):</strong> {selectedArtist.signatureRaga.timeOfDay}
                         </p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           onClick={handleToggleTanpura}
-                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                             tanpuraActive
-                              ? 'bg-[#B8332A] text-white border-[#FDE68A]/60'
-                              : 'bg-[#221710] text-[#FDE68A] border-[#D4A349]/35 hover:border-[#D4A349]'
+                              ? 'bg-[#BE123C] text-white border-[#FDE047]'
+                              : 'bg-[#3D2212] text-[#FEF3C7] border-[#F59E0B]/70 hover:bg-[#4F2D18]'
                           }`}
                         >
                           <Disc className={`w-4 h-4 ${tanpuraActive ? 'animate-spin' : ''}`} />
@@ -2548,8 +2548,8 @@ export default function App() {
                           onClick={handlePlayRagaScale}
                           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-md cursor-pointer ${
                             ragaPlaybackMode === 'full'
-                              ? 'bg-[#B8332A] text-white'
-                              : 'bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] hover:brightness-110'
+                              ? 'bg-[#BE123C] text-white border border-[#FDE047]'
+                              : 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] hover:brightness-110'
                           }`}
                         >
                           {ragaPlaybackMode === 'full' ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -2558,35 +2558,35 @@ export default function App() {
                       </div>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-[#E6D9C6] bg-[#1D140F] p-3.5 rounded-xl border border-[#D4A349]/20">
-                      <strong className="text-[#FDE68A]">Rasa &amp; Structure:</strong> {selectedArtist.signatureRaga.mood}.{' '}
+                    <p className="text-xs sm:text-sm text-[#FEF3C7] bg-[#1D120D] p-3.5 rounded-xl border border-[#F59E0B]/50">
+                      <strong className="text-[#FDE047]">Rasa &amp; Structure:</strong> {selectedArtist.signatureRaga.mood}.{' '}
                       {selectedArtist.signatureRaga.notesExplanation}
                     </p>
 
                     {/* Dual-Path Legend & Live Direction Summary */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span className="text-xs font-semibold text-[#D6C7B2] mr-1">
+                        <span className="text-xs font-semibold text-[#FDE68A] mr-1">
                           Tap any Swar to pluck {selectedArtist.instrument}:
                         </span>
                         {ragaMeta.isAsymmetric ? (
                           <>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#2A1D13] text-[#FDE68A] border border-[#D4A349]/40 font-semibold">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#431F12] text-[#FEF08A] border border-[#F59E0B]/70 font-semibold">
                               {ragaMeta.isVakra ? 'Vakra / Asymmetric Path' : 'Asymmetric Path'}
                             </span>
                             {ragaMeta.arohaOnly.length > 0 && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#E07A2B]/20 text-amber-200 border border-[#E07A2B]/45 font-semibold">
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#7C2D12] text-orange-100 border border-[#FB923C]/80 font-semibold">
                                 ↑ Ascent only: {ragaMeta.arohaOnly.join(', ')}
                               </span>
                             )}
                             {ragaMeta.avarohaOnly.length > 0 && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#1F6E6C]/30 text-teal-200 border border-teal-400/45 font-semibold">
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#115E59] text-teal-100 border border-[#2DD4BF]/80 font-semibold">
                                 ↓ Descent only: {ragaMeta.avarohaOnly.join(', ')}
                               </span>
                             )}
                           </>
                         ) : (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#221710] text-[#C7B69F] border border-[#D4A349]/25 font-medium">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#3A2112] text-[#FDE68A] border border-[#F59E0B]/55 font-medium">
                             Symmetric Scale (Same swaras ↑ &amp; ↓)
                           </span>
                         )}
@@ -2597,8 +2597,8 @@ export default function App() {
                           <span
                             className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                               activeSwarStep.phase === 'avaroha'
-                                ? 'bg-teal-950/80 text-teal-200 border-teal-400/60'
-                                : 'bg-amber-950/80 text-[#FDE68A] border-[#D4A349]/60'
+                                ? 'bg-[#115E59] text-teal-100 border-[#2DD4BF]'
+                                : 'bg-[#78350F] text-[#FEF08A] border-[#FBBF24]'
                             }`}
                           >
                             {activeSwarStep.phase === 'aroha'
@@ -2608,30 +2608,30 @@ export default function App() {
                                 : 'Playing ♪ Pakad'}
                           </span>
                         )}
-                        <span className="text-[11px] text-[#9C8972]">
+                        <span className="text-[11px] text-[#E5D3BD]">
                           Lowercase = Komal • M = Tivra Ma
                         </span>
                       </div>
                     </div>
 
-                    {/* ROW 1: AROHA (ASCENDING PATH ↑) */}
+                    {/* ROW 1: AROHA (ASCENDING PATH ↑) — Bright Kesar Saffron */}
                     <div
-                      className={`rounded-2xl p-3.5 sm:p-4 border transition-colors ${
+                      className={`rounded-2xl p-3.5 sm:p-4 border-2 transition-colors ${
                         activeSwarStep?.phase === 'aroha'
-                          ? 'bg-[#21160F] border-[#E07A2B]/65 shadow-[0_0_24px_rgba(224,122,43,0.14)]'
-                          : 'bg-[#1A120D]/90 border-[#D4A349]/25'
+                          ? 'bg-[#4C240E] border-[#FDE047] shadow-[0_0_24px_rgba(249,115,22,0.3)]'
+                          : 'bg-[#3A1E0E] border-[#FB923C]/75'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#E07A2B]/20 border border-[#E07A2B]/45 text-[#FDE68A] text-xs font-extrabold">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#EA580C] border border-[#FEF08A]/80 text-white text-xs font-extrabold">
                             ↑
                           </span>
                           <div>
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#FED7AA]">
                               Aroha (Ascending)
                             </span>
-                            <span className="text-[11px] text-[#9C8972] ml-2">
+                            <span className="text-[11px] text-[#FDE68A]/90 ml-2">
                               {selectedArtist.signatureRaga.aroha.length} swaras
                             </span>
                           </div>
@@ -2642,8 +2642,8 @@ export default function App() {
                           onClick={handlePlayArohaOnly}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
                             ragaPlaybackMode === 'aroha'
-                              ? 'bg-[#B8332A] text-white border-[#FDE68A]/60'
-                              : 'bg-[#261A12] hover:bg-[#332218] text-[#FDE68A] border-[#D4A349]/35'
+                              ? 'bg-[#BE123C] text-white border-[#FDE047]'
+                              : 'bg-[#5C2C10] hover:bg-[#7C3B14] text-[#FEF3C7] border-[#FB923C]/80'
                           }`}
                         >
                           {ragaPlaybackMode === 'aroha' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -2663,14 +2663,14 @@ export default function App() {
                               key={`aroha-${swar}-${idx}`}
                               type="button"
                               onClick={() => handleTapSwar('aroha', idx, swar, octave)}
-                              className={`relative rounded-2xl border text-center transition-all transform active:scale-95 cursor-pointer ${
+                              className={`relative rounded-2xl border-2 text-center transition-all transform active:scale-95 cursor-pointer ${
                                 isDense ? 'py-2.5 px-1' : 'py-3 px-1.5'
                               } ${
                                 isLit
-                                  ? 'bg-gradient-to-b from-[#FDE68A] to-[#E07A2B] text-[#120D0A] border-white shadow-[0_0_22px_rgba(224,122,43,0.7)] scale-105 z-10'
+                                  ? 'bg-gradient-to-b from-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_22px_rgba(249,115,22,0.8)] scale-105 z-10'
                                   : isArohaOnly
-                                    ? 'bg-[#2B1A10] hover:bg-[#382214] text-[#FAF3E6] border-[#E07A2B]/65'
-                                    : 'bg-[#211610] hover:bg-[#2B1D15] text-[#FAF3E6] border-[#D4A349]/30'
+                                    ? 'bg-[#5C290F] hover:bg-[#733312] text-white border-[#FDBA74]'
+                                    : 'bg-[#29150A] hover:bg-[#3A1E0E] text-[#FDF6EA] border-[#FB923C]/55'
                               }`}
                             >
                               {(isArohaOnly || isMandra) && (
@@ -2679,8 +2679,8 @@ export default function App() {
                                     isLit
                                       ? 'text-[#78350F]'
                                       : isArohaOnly
-                                        ? 'text-[#F59E0B]'
-                                        : 'text-[#C7B69F]'
+                                        ? 'text-[#FDE047]'
+                                        : 'text-[#FED7AA]'
                                   }`}
                                 >
                                   {isArohaOnly ? '↑ only' : 'Mandra'}
@@ -2688,7 +2688,7 @@ export default function App() {
                               )}
                               <div
                                 className={`font-devanagari text-xs font-bold ${
-                                  isLit ? 'text-[#78350F]' : 'text-[#D4A349]'
+                                  isLit ? 'text-[#78350F]' : 'text-[#FDE047]'
                                 }`}
                               >
                                 {SWAR_DEVANAGARI[swar] || ''}
@@ -2698,7 +2698,7 @@ export default function App() {
                               </div>
                               <div
                                 className={`text-[10px] truncate mt-0.5 ${
-                                  isLit ? 'text-[#120D0A] font-semibold' : 'text-[#A89680]'
+                                  isLit ? 'text-[#120C0A] font-semibold' : 'text-[#FED7AA]'
                                 }`}
                               >
                                 {isMandra ? `Lower ${swar}` : SWAR_NAMES[swar] || swar}
@@ -2709,24 +2709,24 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* ROW 2: AVAROHA (DESCENDING PATH ↓) */}
+                    {/* ROW 2: AVAROHA (DESCENDING PATH ↓) — Bright Peacock Teal */}
                     <div
-                      className={`rounded-2xl p-3.5 sm:p-4 border transition-colors ${
+                      className={`rounded-2xl p-3.5 sm:p-4 border-2 transition-colors ${
                         activeSwarStep?.phase === 'avaroha'
-                          ? 'bg-[#122423] border-teal-400/70 shadow-[0_0_24px_rgba(45,212,191,0.16)]'
-                          : 'bg-[#111918]/85 border-teal-500/25'
+                          ? 'bg-[#114240] border-[#5EEAD4] shadow-[0_0_24px_rgba(45,212,191,0.3)]'
+                          : 'bg-[#0F2E2D] border-[#2DD4BF]/75'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#1F6E6C]/35 border border-teal-400/45 text-teal-200 text-xs font-extrabold">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0D9488] border border-[#99F6E4]/80 text-white text-xs font-extrabold">
                             ↓
                           </span>
                           <div>
-                            <span className="text-xs font-bold uppercase tracking-wider text-teal-200">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#99F6E4]">
                               Avaroha (Descending)
                             </span>
-                            <span className="text-[11px] text-[#8FA8A4] ml-2">
+                            <span className="text-[11px] text-[#CCFBF1]/90 ml-2">
                               {selectedArtist.signatureRaga.avaroha.length} swaras
                               {ragaMeta.isVakra ? ' • Vakra turns' : ''}
                             </span>
@@ -2738,8 +2738,8 @@ export default function App() {
                           onClick={handlePlayAvarohaOnly}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
                             ragaPlaybackMode === 'avaroha'
-                              ? 'bg-[#1F6E6C] text-white border-teal-200/70'
-                              : 'bg-[#152423] hover:bg-[#1D312F] text-teal-200 border-teal-500/40'
+                              ? 'bg-[#0F766E] text-white border-[#99F6E4]'
+                              : 'bg-[#134E4A] hover:bg-[#115E59] text-teal-100 border-[#2DD4BF]/80'
                           }`}
                         >
                           {ragaPlaybackMode === 'avaroha' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -2758,20 +2758,20 @@ export default function App() {
                               key={`avaroha-${swar}-${idx}`}
                               type="button"
                               onClick={() => handleTapSwar('avaroha', idx, swar, octave)}
-                              className={`relative rounded-2xl border text-center transition-all transform active:scale-95 cursor-pointer ${
+                              className={`relative rounded-2xl border-2 text-center transition-all transform active:scale-95 cursor-pointer ${
                                 isDense ? 'py-2.5 px-1' : 'py-3 px-1.5'
                               } ${
                                 isLit
-                                  ? 'bg-gradient-to-b from-teal-200 via-[#FDE68A] to-[#E07A2B] text-[#120D0A] border-white shadow-[0_0_22px_rgba(45,212,191,0.65)] scale-105 z-10'
+                                  ? 'bg-gradient-to-b from-[#99F6E4] via-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_22px_rgba(45,212,191,0.75)] scale-105 z-10'
                                   : isAvarohaOnly
-                                    ? 'bg-[#162C2B] hover:bg-[#1E3B39] text-teal-50 border-teal-400/65 shadow-[inset_0_0_12px_rgba(45,212,191,0.12)]'
-                                    : 'bg-[#1B1714] hover:bg-[#24201C] text-[#FAF3E6] border-[#D4A349]/25'
+                                    ? 'bg-[#115E59] hover:bg-[#0F766E] text-white border-[#5EEAD4] shadow-[inset_0_0_12px_rgba(94,234,212,0.2)]'
+                                    : 'bg-[#092120] hover:bg-[#103332] text-[#ECFEFF] border-[#2DD4BF]/55'
                               }`}
                             >
                               {isAvarohaOnly && (
                                 <span
                                   className={`block text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
-                                    isLit ? 'text-[#0F3D3B]' : 'text-teal-300'
+                                    isLit ? 'text-[#042F2E]' : 'text-[#5EEAD4]'
                                   }`}
                                 >
                                   ↓ only
@@ -2780,10 +2780,10 @@ export default function App() {
                               <div
                                 className={`font-devanagari text-xs font-bold ${
                                   isLit
-                                    ? 'text-[#0F3D3B]'
+                                    ? 'text-[#042F2E]'
                                     : isAvarohaOnly
-                                      ? 'text-teal-300'
-                                      : 'text-[#D4A349]'
+                                      ? 'text-[#99F6E4]'
+                                      : 'text-[#5EEAD4]'
                                 }`}
                               >
                                 {SWAR_DEVANAGARI[swar] || ''}
@@ -2794,10 +2794,10 @@ export default function App() {
                               <div
                                 className={`text-[10px] truncate mt-0.5 ${
                                   isLit
-                                    ? 'text-[#120D0A] font-semibold'
+                                    ? 'text-[#120C0A] font-semibold'
                                     : isAvarohaOnly
-                                      ? 'text-teal-200/80'
-                                      : 'text-[#A89680]'
+                                      ? 'text-[#CCFBF1]'
+                                      : 'text-[#99F6E4]/90'
                                 }`}
                               >
                                 {SWAR_NAMES[swar] || swar}
@@ -2810,7 +2810,7 @@ export default function App() {
 
                     {/* ROW 3: PAKAD CATCHPHRASE (PLAYABLE PHRASE) */}
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="text-xs font-bold text-[#D4A349]">
+                      <span className="text-xs font-bold text-[#FDE047]">
                         Pakad (Signature Phrase):
                       </span>
                       <button
@@ -2818,8 +2818,8 @@ export default function App() {
                         onClick={handlePlayPakad}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                           ragaPlaybackMode === 'pakad'
-                            ? 'bg-[#B8332A] text-white border-[#FDE68A]/60'
-                            : 'bg-[#2A1D13] hover:bg-[#D4A349] text-[#FDE68A] hover:text-[#120D0A] border-[#D4A349]/50'
+                            ? 'bg-[#BE123C] text-white border-[#FDE047]'
+                            : 'bg-[#45210C] hover:bg-[#F59E0B] text-[#FEF08A] hover:text-[#120C0A] border-[#FBBF24]/80'
                         }`}
                       >
                         {ragaPlaybackMode === 'pakad' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -2834,10 +2834,10 @@ export default function App() {
                             type="button"
                             onClick={() => handleTapSwar('pakad', i, swar, octave)}
                             title={octave < 1 ? `${SWAR_NAMES[swar] || swar} (Mandra / Lower Octave)` : SWAR_NAMES[swar] || swar}
-                            className={`px-3 py-1 rounded-xl border font-bold text-xs transition cursor-pointer ${
+                            className={`px-3 py-1 rounded-xl border-2 font-bold text-xs transition cursor-pointer ${
                               isLit
-                                ? 'bg-gradient-to-b from-[#FDE68A] to-[#E07A2B] text-[#120D0A] border-white shadow-[0_0_14px_rgba(224,122,43,0.65)] scale-110'
-                                : 'bg-[#261A12] hover:bg-[#E07A2B] hover:text-[#120D0A] text-[#FDE68A] border-[#D4A349]/35'
+                                ? 'bg-gradient-to-b from-[#FEF08A] to-[#F97316] text-[#120C0A] border-white shadow-[0_0_14px_rgba(249,115,22,0.75)] scale-110'
+                                : 'bg-[#3D2212] hover:bg-[#F97316] hover:text-[#120C0A] text-[#FEF3C7] border-[#F59E0B]/70'
                             }`}
                           >
                             {octave < 1 ? `${swar}̣` : swar}
@@ -2847,8 +2847,8 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 2. Circular Taal Avartan Wheel + Tabla Bol Synthesizer */}
-                  <div className="rounded-2xl border border-[#D4A349]/30 bg-[#140E0A] p-4 sm:p-6">
+                  {/* 2. Circular Taal Avartan Wheel + Tabla Bol Synthesizer — Deep Royal Indigo */}
+                  <div className="rounded-2xl border-2 border-[#818CF8]/75 bg-[#1A1A36] p-4 sm:p-6 shadow-lg">
                     <div className="flex flex-col lg:flex-row items-center gap-6">
                       {/* Left: Interactive Circular Wheel */}
                       <div className="shrink-0 w-full lg:w-auto">
@@ -2865,33 +2865,33 @@ export default function App() {
                       {/* Right: Taal Controls & Legend */}
                       <div className="flex-1 space-y-4 w-full min-w-0">
                         <div>
-                          <span className="text-xs font-bold uppercase tracking-wider text-teal-400">
+                          <span className="text-xs font-bold uppercase tracking-wider text-[#5EEAD4]">
                             Cyclical Rhythm (Taal Avartan)
                           </span>
-                          <h3 className="font-editorial text-2xl font-bold text-[#FAF3E6]">
+                          <h3 className="font-editorial text-2xl font-bold text-white">
                             {selectedArtist.signatureTaal.name}
                           </h3>
-                          <p className="text-xs text-[#C7B69F] mt-1 leading-relaxed">
+                          <p className="text-xs text-[#E0E7FF] mt-1 leading-relaxed">
                             In Indian classical music, rhythm moves in a closed circle (<em>Avartan</em>) rather than a linear bar. Tap any beat around the wheel, audition each unique <em>Bol</em> below, or press Play.
                           </p>
                         </div>
 
                         {/* Legend Badges */}
                         <div className="flex flex-wrap gap-2 text-[11px]">
-                          <span className="px-2.5 py-1 rounded-lg bg-[#B8332A]/30 border border-[#B8332A] text-red-200 font-semibold">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#9F1239] border border-[#FDE047] text-white font-semibold">
                             X = Sam (Beat 1 • Convergence)
                           </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-[#3B2818] border border-[#D4A349]/60 text-[#FDE68A] font-semibold">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#78350F] border border-[#FBBF24] text-[#FEF3C7] font-semibold">
                             Tali = Clapped Accent
                           </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-[#182625] border border-teal-500/50 text-teal-200 font-semibold">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#0F4C4A] border border-[#2DD4BF] text-[#CCFBF1] font-semibold">
                             0 = Khali (Open Wave)
                           </span>
                         </div>
 
-                        {/* Interactive Bol Sound Guide (audition each distinct percussion voice) */}
-                        <div className="p-3.5 rounded-2xl bg-[#1A120D] border border-[#D4A349]/20 space-y-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#D4A349] block">
+                        {/* Interactive Bol Sound Guide — Royal Magenta-Plum */}
+                        <div className="p-3.5 rounded-2xl bg-[#2D1933] border-2 border-[#E879F9]/60 space-y-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#F5D0FE] block">
                             Tap to Compare Distinct Bol Sounds
                           </span>
                           <div className="flex flex-wrap gap-2">
@@ -2903,12 +2903,12 @@ export default function App() {
                                   type="button"
                                   onClick={() => audioEngine.playTablaBol(bol)}
                                   aria-label={`Play ${bol} sound: ${desc}`}
-                                  className="inline-flex flex-col items-start px-3 py-2 rounded-xl bg-[#241912] hover:bg-[#332218] border border-[#D4A349]/35 hover:border-[#FDE68A]/70 text-left transition active:scale-95 cursor-pointer"
+                                  className="inline-flex flex-col items-start px-3 py-2 rounded-xl bg-[#40234A] hover:bg-[#522D5E] border border-[#E879F9]/65 hover:border-[#FDE047] text-left transition active:scale-95 cursor-pointer"
                                 >
-                                  <span className="text-xs font-extrabold text-[#FDE68A] leading-tight">
+                                  <span className="text-xs font-extrabold text-[#FEF08A] leading-tight">
                                     {bol}
                                   </span>
-                                  <span className="text-[10px] text-[#C7B69F] leading-tight mt-0.5">
+                                  <span className="text-[10px] text-[#F5D0FE] leading-tight mt-0.5">
                                     {desc}
                                   </span>
                                 </button>
@@ -2917,10 +2917,10 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* Tempo & Play Controls */}
-                        <div className="p-4 rounded-2xl bg-[#1D140F] border border-[#D4A349]/20 flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 text-xs text-[#D6C7B2]">
-                            <label htmlFor="taal-tempo-slider" className="font-medium">
+                        {/* Tempo & Play Controls — Brass Gold */}
+                        <div className="p-4 rounded-2xl bg-[#2E230E] border-2 border-[#FBBF24]/70 flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 text-xs text-[#FEF3C7]">
+                            <label htmlFor="taal-tempo-slider" className="font-semibold">
                               Laya (Tempo):
                             </label>
                             <input
@@ -2931,9 +2931,9 @@ export default function App() {
                               value={taalTempo}
                               aria-valuetext={`${taalTempo} beats per minute`}
                               onChange={(e) => setTaalTempo(Number(e.target.value))}
-                              className="w-28 sm:w-24 accent-[#E07A2B] cursor-pointer"
+                              className="w-28 sm:w-24 accent-[#FBBF24] cursor-pointer"
                             />
-                            <span className="font-mono font-bold text-[#FDE68A] min-w-[54px]">
+                            <span className="font-mono font-bold text-[#FDE047] min-w-[54px]">
                               {taalTempo} BPM
                             </span>
                           </div>
@@ -2944,8 +2944,8 @@ export default function App() {
                             onClick={toggleTaalPlayback}
                             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-md cursor-pointer ${
                               taalPlaying
-                                ? 'bg-[#B8332A] text-white'
-                                : 'bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A]'
+                                ? 'bg-[#BE123C] text-white border border-[#FDE047]'
+                                : 'bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A]'
                             }`}
                           >
                             {taalPlaying ? <Pause className="w-4 h-4" aria-hidden="true" /> : <Play className="w-4 h-4" aria-hidden="true" />}
@@ -2956,15 +2956,15 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 3. Curated Iconic Performances & Guided Listening */}
+                  {/* 3. Curated Iconic Performances & Guided Listening — Ruby Maroon */}
                   <div className="space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-editorial text-2xl font-bold text-[#FDE68A] flex items-center gap-2">
-                        <Volume2 className="w-5 h-5 text-[#E07A2B]" />
+                      <h3 className="font-editorial text-2xl font-bold text-[#FFE4E6] flex items-center gap-2">
+                        <Volume2 className="w-5 h-5 text-[#FB7185]" />
                         Curated Recitals &amp; Guided Listening Notes
                       </h3>
                       {!isOnline && (
-                        <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-amber-950/70 text-amber-200 border border-amber-400/40 font-medium">
+                        <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-amber-900/80 text-amber-100 border border-amber-400/70 font-medium">
                           <WifiOff className="w-3.5 h-3.5" />
                           Offline — Sound Lab works offline; YouTube links need internet
                         </span>
@@ -2974,17 +2974,17 @@ export default function App() {
                       {selectedArtist.listeningGuides.map((rec, idx) => (
                         <div
                           key={idx}
-                          className="p-4 sm:p-5 rounded-2xl bg-[#140E0A] border border-[#D4A349]/25 hover:border-[#D4A349]/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                          className="p-4 sm:p-5 rounded-2xl bg-[#311621] border-2 border-[#FB7185]/60 hover:border-[#FDE047] transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md"
                         >
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-sm sm:text-base text-[#FAF3E6]">{rec.title}</span>
-                              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#241811] text-[#D4A349] border border-[#D4A349]/30 font-medium">
+                              <span className="font-bold text-sm sm:text-base text-white">{rec.title}</span>
+                              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#4C1D30] text-[#FDE68A] border border-[#FDA4AF]/60 font-medium">
                                 {rec.duration}
                               </span>
                             </div>
-                            <p className="text-xs sm:text-sm text-[#C7B69F] leading-relaxed">
-                              <strong className="text-[#E07A2B]">What to Listen For:</strong> {rec.focus}
+                            <p className="text-xs sm:text-sm text-[#FFE4E6] leading-relaxed">
+                              <strong className="text-[#FDE047]">What to Listen For:</strong> {rec.focus}
                             </p>
                           </div>
 
@@ -2993,12 +2993,12 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => handleCopySearchQuery(rec.searchQuery)}
-                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#241811] hover:bg-[#332218] text-[#FDE68A] border border-[#D4A349]/35 text-xs font-semibold transition cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#4C1D30] hover:bg-[#5E243B] text-[#FEF3C7] border border-[#FDA4AF]/60 text-xs font-semibold transition cursor-pointer"
                                 title="Copy search query for later when back online"
                               >
                                 {copiedQuery === rec.searchQuery ? (
                                   <>
-                                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                    <Check className="w-3.5 h-3.5 text-emerald-300" />
                                     Copied
                                   </>
                                 ) : (
@@ -3017,8 +3017,8 @@ export default function App() {
                               rel="noopener noreferrer"
                               className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-sm shrink-0 ${
                                 isOnline
-                                  ? 'bg-[#B8332A] hover:bg-[#991B1B] text-amber-50'
-                                  : 'bg-[#2A1D16] text-[#B8A690] border border-[#D4A349]/25 hover:text-[#FAF3E6]'
+                                  ? 'bg-[#BE123C] hover:bg-[#9F1239] text-white border border-[#FDA4AF]/60'
+                                  : 'bg-[#42202E] text-[#FFE4E6] border border-[#FDA4AF]/50 hover:text-white'
                               }`}
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
@@ -3042,101 +3042,112 @@ export default function App() {
       {activeMode === 'lineage' && (
         <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-ui">
           <div className="max-w-3xl space-y-2">
-            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#E07A2B]">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#5EEAD4]">
               Architectural Foundations
             </span>
-            <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#FAF3E6]">
+            <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#FDF6EA]">
               Classical Gharanas, Folk Roots, Stage &amp; Cinema Lineages
             </h2>
-            <p className="text-sm text-[#D6C7B2] leading-relaxed">
-              Indian musical heritage rests on <strong className="text-[#FDE68A]">Raga</strong> (melodic personality) and <strong className="text-[#FDE68A]">Tala</strong> (cyclical rhythm). Explore how North Indian <em>Gharanas</em>, South Indian <em>Banis</em>, devotional folklore, musical theatre, and golden-era cinema shaped each maestro.
+            <p className="text-sm text-[#E2E8F0] leading-relaxed">
+              Indian musical heritage rests on <strong className="text-[#FDE047]">Raga</strong> (melodic personality) and <strong className="text-[#5EEAD4]">Tala</strong> (cyclical rhythm). Explore how North Indian <em>Gharanas</em>, South Indian <em>Banis</em>, devotional folklore, musical theatre, and golden-era cinema shaped each maestro.
             </p>
           </div>
 
           {/* Hindustani vs Carnatic Dual Showcase */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-[#1B130E] rounded-3xl p-6 sm:p-7 border border-[#E07A2B]/35 shadow-lg space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-editorial text-2xl font-bold text-[#FDE68A]">
+            <div className="bg-[#3A1E0E] rounded-3xl p-6 sm:p-7 border-2 border-[#FB923C]/75 shadow-lg space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-editorial text-2xl font-bold text-[#FEF3C7]">
                   Hindustani Classical (North)
                 </h3>
-                <span className="px-3 py-1 rounded-full bg-[#E07A2B]/20 text-[#FDE68A] border border-[#E07A2B]/40 text-xs font-bold">
+                <span className="px-3 py-1 rounded-full bg-[#C2410C] text-white border border-[#FDBA74] text-xs font-bold">
                   Improvisation-Centric
                 </span>
               </div>
-              <p className="text-sm text-[#D6C7B2] leading-relaxed">
+              <p className="text-sm text-[#FFEDD5] leading-relaxed">
                 Evolved across Northern India from Vedic chants, temple Dhrupad, and medieval courts. Recitals typically unfold from an unhurried, unaccompanied <strong>Alap</strong> into rhythmic Khayal or Gat compositions.
               </p>
-              <ul className="space-y-2 text-xs sm:text-sm text-[#E6D9C6]">
-                <li>• <strong className="text-[#D4A349]">Vocal Forms:</strong> Dhrupad, Khayal, Thumri, Tappa</li>
-                <li>• <strong className="text-[#D4A349]">Key Instruments:</strong> Sitar, Sarod, Tabla, Bansuri, Santoor</li>
-                <li>• <strong className="text-[#D4A349]">Lineage System:</strong> <em>Gharanas</em> (Maihar, Kirana, Gwalior, Punjab)</li>
+              <ul className="space-y-2 text-xs sm:text-sm text-[#FEF3C7]">
+                <li>• <strong className="text-[#FDE047]">Vocal Forms:</strong> Dhrupad, Khayal, Thumri, Tappa</li>
+                <li>• <strong className="text-[#FDE047]">Key Instruments:</strong> Sitar, Sarod, Tabla, Bansuri, Santoor</li>
+                <li>• <strong className="text-[#FDE047]">Lineage System:</strong> <em>Gharanas</em> (Maihar, Kirana, Gwalior, Punjab)</li>
               </ul>
             </div>
 
-            <div className="bg-[#1B130E] rounded-3xl p-6 sm:p-7 border border-teal-500/35 shadow-lg space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-editorial text-2xl font-bold text-teal-200">
+            <div className="bg-[#0F2E2D] rounded-3xl p-6 sm:p-7 border-2 border-[#2DD4BF]/75 shadow-lg space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-editorial text-2xl font-bold text-[#CCFBF1]">
                   Carnatic Classical (South)
                 </h3>
-                <span className="px-3 py-1 rounded-full bg-[#1F6E6C]/30 text-teal-200 border border-teal-400/40 text-xs font-bold">
+                <span className="px-3 py-1 rounded-full bg-[#0F766E] text-white border border-[#5EEAD4] text-xs font-bold">
                   Composition-Rich
                 </span>
               </div>
-              <p className="text-sm text-[#D6C7B2] leading-relaxed">
+              <p className="text-sm text-[#CCFBF1] leading-relaxed">
                 Rooted in the temples and courts of South India. Anchored by devotional <em>Kritis</em> of the Carnatic Trinity (Tyagaraja, Dikshitar, Syama Sastri), enriched with intricate <strong>Gamakas</strong> and mathematical rhythmic improvisation.
               </p>
-              <ul className="space-y-2 text-xs sm:text-sm text-[#E6D9C6]">
-                <li>• <strong className="text-teal-300">Key Forms:</strong> Varnam, Kriti, Ragam-Tanam-Pallavi, Tillana</li>
-                <li>• <strong className="text-teal-300">Key Instruments:</strong> Carnatic Violin, Saraswati Veena, Mridangam, Venu</li>
-                <li>• <strong className="text-teal-300">Lineage System:</strong> <em>Shishya Parampara</em> &amp; stylistic <em>Banis</em></li>
+              <ul className="space-y-2 text-xs sm:text-sm text-[#ECFEFF]">
+                <li>• <strong className="text-[#5EEAD4]">Key Forms:</strong> Varnam, Kriti, Ragam-Tanam-Pallavi, Tillana</li>
+                <li>• <strong className="text-[#5EEAD4]">Key Instruments:</strong> Carnatic Violin, Saraswati Veena, Mridangam, Venu</li>
+                <li>• <strong className="text-[#5EEAD4]">Lineage System:</strong> <em>Shishya Parampara</em> &amp; stylistic <em>Banis</em></li>
               </ul>
             </div>
           </div>
 
-          {/* Major Gharanas Cards */}
+          {/* Major Gharanas Cards — Cycling Jewel-Tone Surfaces */}
           <div className="space-y-4">
-            <h3 className="font-editorial text-2xl font-bold text-[#FAF3E6]">
+            <h3 className="font-editorial text-2xl font-bold text-[#FDF6EA]">
               Lineages &amp; Gharanas in Your Collection
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {GHARANA_ATLAS.map((gh, idx) => (
-                <div
-                  key={idx}
-                  className="bg-[#1B130E] rounded-2xl p-5 border border-[#D4A349]/25 flex flex-col justify-between space-y-4"
-                >
-                  <div className="space-y-1.5">
-                    <h4 className="font-editorial font-bold text-xl text-[#FDE68A]">{gh.name}</h4>
-                    <p className="text-xs font-medium text-[#E07A2B]">{gh.origin}</p>
-                    <p className="text-xs text-[#D6C7B2] leading-relaxed pt-1">{gh.hallmark}</p>
-                  </div>
-                  <div className="pt-3 border-t border-[#D4A349]/15">
-                    <span className="text-[10px] font-bold text-[#9C8972] uppercase tracking-wider block mb-2">
-                      Open Maestro Dossier:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {gh.artists.map((aName) => {
-                        const found = musicians.find((m) => m.name === aName);
-                        return (
-                          <button
-                            key={aName}
-                            onClick={() => {
-                              if (found) {
-                                setSelectedArtistId(found.id);
-                                setActiveMode('learn');
-                                setDetailTab('overview');
-                              }
-                            }}
-                            className="px-3 py-1 rounded-xl bg-[#261A12] hover:bg-[#D4A349] hover:text-[#120D0A] text-[#FDE68A] border border-[#D4A349]/35 text-xs font-semibold transition"
-                          >
-                            {aName} →
-                          </button>
-                        );
-                      })}
+              {GHARANA_ATLAS.map((gh, idx) => {
+                const jewelThemes = [
+                  'bg-[#1C1B3A] border-[#818CF8]/70',
+                  'bg-[#341621] border-[#FB7185]/65',
+                  'bg-[#0F2E2D] border-[#2DD4BF]/70',
+                  'bg-[#3A1E0E] border-[#FB923C]/70',
+                  'bg-[#2B1A3B] border-[#C084FC]/70',
+                  'bg-[#132920] border-[#34D399]/65'
+                ];
+                const themeClass = jewelThemes[idx % jewelThemes.length];
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-2xl p-5 border-2 flex flex-col justify-between space-y-4 shadow-md ${themeClass}`}
+                  >
+                    <div className="space-y-1.5">
+                      <h4 className="font-editorial font-bold text-xl text-[#FEF08A]">{gh.name}</h4>
+                      <p className="text-xs font-semibold text-[#FDBA74]">{gh.origin}</p>
+                      <p className="text-xs sm:text-[13px] text-[#F1F5F9] leading-relaxed pt-1">{gh.hallmark}</p>
+                    </div>
+                    <div className="pt-3 border-t border-white/20">
+                      <span className="text-[10px] font-bold text-[#E2E8F0] uppercase tracking-wider block mb-2">
+                        Open Maestro Dossier:
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {gh.artists.map((aName) => {
+                          const found = musicians.find((m) => m.name === aName);
+                          return (
+                            <button
+                              key={aName}
+                              onClick={() => {
+                                if (found) {
+                                  setSelectedArtistId(found.id);
+                                  setActiveMode('learn');
+                                  setDetailTab('overview');
+                                }
+                              }}
+                              className="px-3 py-1 rounded-xl bg-black/35 hover:bg-[#FBBF24] hover:text-[#120C0A] text-[#FEF3C7] border border-[#FBBF24]/65 text-xs font-semibold transition cursor-pointer"
+                            >
+                              {aName} →
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </main>
@@ -3147,22 +3158,22 @@ export default function App() {
       ==================================================================== */}
       {activeMode === 'practice' && (
         <main className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-ui">
-          <div className="bg-[#1B130E] rounded-3xl p-6 sm:p-8 border border-[#D4A349]/35 shadow-2xl space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#D4A349]/20">
+          <div className="bg-[#1D1833] rounded-3xl p-6 sm:p-8 border-2 border-[#C084FC]/70 shadow-2xl space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#C084FC]/35">
               <div>
-                <span className="text-xs font-bold uppercase tracking-[0.15em] text-[#E07A2B]">
+                <span className="text-xs font-bold uppercase tracking-[0.15em] text-[#F472B6]">
                   Optional Riyaz Reflection
                 </span>
-                <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#FAF3E6]">
+                <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-white">
                   Gentle Familiarity Check
                 </h2>
-                <p className="text-xs text-[#C7B69F] mt-0.5">
+                <p className="text-xs text-[#E9D5FF] mt-0.5">
                   Explore at your own pace—return to <strong>Maestro Dossiers</strong> anytime to read and listen first.
                 </p>
               </div>
               <button
                 onClick={() => setActiveMode('learn')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#261A12] hover:bg-[#332218] text-[#FDE68A] border border-[#D4A349]/35 text-xs font-semibold transition self-start"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#31214F] hover:bg-[#412C68] text-[#FEF3C7] border border-[#C084FC]/70 text-xs font-semibold transition self-start cursor-pointer"
               >
                 <BookOpen className="w-4 h-4" />
                 Back to Dossiers
@@ -3171,13 +3182,13 @@ export default function App() {
 
             {quizCompleted ? (
               <div className="text-center py-8 space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-[#D4A349]/20 border border-[#D4A349] text-[#FDE68A] flex items-center justify-center mx-auto">
+                <div className="w-16 h-16 rounded-2xl bg-[#3D260C] border-2 border-[#FBBF24] text-[#FEF08A] flex items-center justify-center mx-auto">
                   <Award className="w-8 h-8" />
                 </div>
-                <h3 className="font-editorial text-3xl font-bold text-[#FAF3E6]">
+                <h3 className="font-editorial text-3xl font-bold text-white">
                   {quizScore} of {practiceQuestions.length} Reflections Matched
                 </h3>
-                <p className="text-sm text-[#D6C7B2] max-w-md mx-auto">
+                <p className="text-sm text-[#E9D5FF] max-w-md mx-auto">
                   Every listening session deepens your familiarity with India’s master musicians, ragas, and gharanas.
                 </p>
                 <div className="flex justify-center gap-3 pt-2">
@@ -3188,14 +3199,14 @@ export default function App() {
                       setSelectedAnswer(null);
                       setQuizCompleted(false);
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#261A12] text-[#FAF3E6] border border-[#D4A349]/35 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#31214F] hover:bg-[#412C68] text-white border border-[#C084FC]/70 text-xs font-semibold cursor-pointer"
                   >
                     <RefreshCw className="w-4 h-4" />
                     Reflect Again
                   </button>
                   <button
                     onClick={() => setActiveMode('learn')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold cursor-pointer"
                   >
                     Explore Maestro Dossiers
                   </button>
@@ -3203,14 +3214,14 @@ export default function App() {
               </div>
             ) : (
               <div className="space-y-5">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#B8A690]">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#DDD6FE]">
                   <span>
                     Reflection {quizIndex + 1} of {practiceQuestions.length}
                   </span>
                   <span>Matched: {quizScore}</span>
                 </div>
 
-                <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#FAF3E6] leading-snug">
+                <h3 className="font-editorial text-xl sm:text-2xl font-bold text-white leading-snug">
                   {practiceQuestions[quizIndex].question}
                 </h3>
 
@@ -3221,14 +3232,14 @@ export default function App() {
                     const isChosen = idx === selectedAnswer;
 
                     let btnStyle =
-                      'bg-[#140E0A] hover:bg-[#221710] border-[#D4A349]/25 text-[#FAF3E6]';
+                      'bg-[#292145] hover:bg-[#382C5E] border-[#818CF8]/60 text-white cursor-pointer';
                     if (isAnswered) {
                       if (isCorrect) {
-                        btnStyle = 'bg-emerald-950/80 border-emerald-400 text-emerald-100 font-semibold';
+                        btnStyle = 'bg-emerald-900/90 border-emerald-300 text-emerald-50 font-semibold';
                       } else if (isChosen) {
-                        btnStyle = 'bg-red-950/70 border-red-400 text-red-200';
+                        btnStyle = 'bg-rose-900/90 border-rose-300 text-rose-50 font-semibold';
                       } else {
-                        btnStyle = 'bg-[#140E0A] border-[#D4A349]/10 text-[#786652]';
+                        btnStyle = 'bg-[#19142B] border-[#818CF8]/30 text-[#C4B5FD]';
                       }
                     }
 
@@ -3242,7 +3253,7 @@ export default function App() {
                             setQuizScore((s) => s + 1);
                           }
                         }}
-                        className={`w-full text-left p-4 rounded-2xl border text-sm transition ${btnStyle}`}
+                        className={`w-full text-left p-4 rounded-2xl border-2 text-sm transition ${btnStyle}`}
                       >
                         {option}
                       </button>
@@ -3251,9 +3262,9 @@ export default function App() {
                 </div>
 
                 {selectedAnswer !== null && (
-                  <div className="p-4 rounded-2xl bg-[#241811] border border-[#D4A349]/40 text-xs sm:text-sm text-[#F5EBDC] space-y-3">
+                  <div className="p-4 rounded-2xl bg-[#38240E] border-2 border-[#FBBF24]/80 text-xs sm:text-sm text-[#FEF3C7] space-y-3">
                     <p>
-                      <strong className="text-[#FDE68A]">Historical Context:</strong>{' '}
+                      <strong className="text-[#FDE047]">Historical Context:</strong>{' '}
                       {practiceQuestions[quizIndex].explanation}
                     </p>
                     <button
@@ -3265,7 +3276,7 @@ export default function App() {
                           setQuizCompleted(true);
                         }
                       }}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#D4A349] to-[#E07A2B] text-[#120D0A] text-xs font-bold"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F97316] text-[#120C0A] text-xs font-bold cursor-pointer"
                     >
                       {quizIndex + 1 < practiceQuestions.length ? 'Next Reflection →' : 'View Summary'}
                     </button>
@@ -3285,15 +3296,15 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-maestro-title"
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto font-ui"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto font-ui"
         >
-          <div className="bg-[#1B130E] rounded-3xl max-w-lg w-full border border-[#D4A349]/45 shadow-2xl overflow-hidden my-8">
-            <div className="p-5 sm:p-6 bg-[#241811] border-b border-[#D4A349]/25 flex items-center justify-between">
+          <div className="bg-[#1F1729] rounded-3xl max-w-lg w-full border-2 border-[#FBBF24]/80 shadow-2xl overflow-hidden my-8">
+            <div className="p-5 sm:p-6 bg-[#311C2F] border-b-2 border-[#F59E0B]/50 flex items-center justify-between">
               <div>
-                <h3 id="add-maestro-title" className="font-editorial text-2xl font-bold text-[#FAF3E6]">
+                <h3 id="add-maestro-title" className="font-editorial text-2xl font-bold text-[#FEF3C7]">
                   Add Maestro from Your Photo
                 </h3>
-                <p className="text-xs text-[#C7B69F]">
+                <p className="text-xs text-[#F5D0FE]">
                   Your photo will be framed inside a gold-leaf Jharokha arch in the gallery.
                 </p>
               </div>
@@ -3301,7 +3312,7 @@ export default function App() {
                 type="button"
                 aria-label="Close add maestro dialog"
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-2 rounded-xl hover:bg-[#120D0A] text-[#C7B69F] cursor-pointer"
+                className="p-2 rounded-xl hover:bg-black/30 text-[#FEF3C7] cursor-pointer"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
