@@ -1,4 +1,4 @@
-const CACHE_NAME = 'swara-parampara-offline-v20';
+const CACHE_NAME = 'swara-parampara-offline-v21';
 const CORE_ASSETS = ['./', './index.html', './icon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

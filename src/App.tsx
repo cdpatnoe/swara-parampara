@@ -1945,24 +1945,29 @@ const TaalAvartanWheel = ({
             textFill = '#FEF3C7';
           }
 
+          const beatDescId = `taal-beat-desc-${idx}`;
+
           return (
-            <g
-              key={idx}
-              role="button"
-              tabIndex={0}
-              aria-label={`Beat ${idx + 1} of ${totalBeats}: ${bol} (${marker}${bolDesc}${kriyaDesc})`}
-              aria-pressed={isActive}
-              onClick={() => onSelectBeat(idx, bol)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectBeat(idx, bol);
-                }
-              }}
-              className="cursor-pointer transition-transform rounded-full"
-            >
-              {/* Larger invisible hit area for mobile touch accuracy */}
-              <circle cx={x} cy={y} r="22" fill="transparent" />
+            <g key={idx}>
+              <desc id={beatDescId}>
+                {`Beat ${idx + 1} of ${totalBeats}: ${bol} (${marker}${bolDesc}${kriyaDesc})`}
+              </desc>
+              <g
+                role="button"
+                tabIndex={0}
+                aria-describedby={beatDescId}
+                aria-pressed={isActive}
+                onClick={() => onSelectBeat(idx, bol)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectBeat(idx, bol);
+                  }
+                }}
+                className="cursor-pointer transition-transform rounded-full"
+              >
+                {/* Larger invisible hit area for mobile touch accuracy */}
+                <circle cx={x} cy={y} r="22" fill="transparent" />
 
               {/* Spoke from center to Sam */}
               {isSam && (
@@ -2016,11 +2021,11 @@ const TaalAvartanWheel = ({
                   fill={isSam ? '#FCA5A5' : isKhali ? '#5EEAD4' : '#FDE68A'}
                   fontSize="8.5"
                   fontWeight="700"
-                  aria-hidden="true"
                 >
                   {isSam ? 'X' : isKhali ? '0' : marker.replace('Tali ', '')}
                 </text>
               )}
+              </g>
             </g>
           );
         })}
@@ -3247,7 +3252,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenAddModal}
-                    className="underline font-semibold text-[#FDE68A] hover:text-[#FB923C] transition cursor-pointer"
+                    className="inline-flex items-center min-h-[28px] py-0.5 underline font-semibold text-[#FDE68A] hover:text-[#FB923C] transition cursor-pointer"
                   >
                     upload photos &amp; names from your collection
                   </button>{' '}
@@ -3408,7 +3413,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleOpenAddModal}
-                  className="text-xs font-semibold text-[#FDE68A] hover:text-[#FB923C] flex items-center gap-1 transition cursor-pointer"
+                  className="min-h-[28px] px-2 py-1 rounded-lg text-xs font-semibold text-[#FDE68A] hover:text-[#FB923C] flex items-center gap-1 transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Add Photo
                 </button>
@@ -4172,7 +4177,7 @@ export default function App() {
                             key={artist.id}
                             type="button"
                             onClick={() => handleOpenArtistDossier(artist.id)}
-                            className="text-[10px] px-2 py-0.5 rounded-full bg-[#3A2112] hover:bg-[#5C2C10] text-[#FDE68A] border border-[#F59E0B]/55 transition cursor-pointer"
+                            className="inline-flex items-center min-h-[28px] text-[10px] px-2.5 py-1 rounded-full bg-[#3A2112] hover:bg-[#5C2C10] text-[#FDE68A] border border-[#F59E0B]/55 transition cursor-pointer"
                           >
                             {artist.name}
                           </button>
@@ -4684,7 +4689,7 @@ export default function App() {
                             key={artist.id}
                             type="button"
                             onClick={() => handleOpenArtistDossier(artist.id)}
-                            className="text-[10px] px-2 py-0.5 rounded-full bg-[#272343] hover:bg-[#37306B] text-[#E0E7FF] border border-[#818CF8]/60 transition cursor-pointer"
+                            className="inline-flex items-center min-h-[28px] text-[10px] px-2.5 py-1 rounded-full bg-[#272343] hover:bg-[#37306B] text-[#E0E7FF] border border-[#818CF8]/60 transition cursor-pointer"
                           >
                             {artist.name}
                           </button>
@@ -4859,7 +4864,6 @@ export default function App() {
                           key={`kriya-${idx}`}
                           type="button"
                           aria-pressed={isActive}
-                          aria-label={`Beat ${step.beat}, ${bol}: ${step.detail}`}
                           onClick={() => {
                             setCurrentBeatIndex(idx);
                             audioEngine.playTablaBol(bol);
@@ -4875,6 +4879,7 @@ export default function App() {
                             </span>
                             {step.gesture === 'count' ? 'Count' : step.label}
                           </span>
+                          <span className="sr-only"> — {step.detail}</span>
                         </button>
                       );
                     })}
@@ -4894,10 +4899,10 @@ export default function App() {
                           key={bol}
                           type="button"
                           onClick={() => audioEngine.playTablaBol(bol)}
-                          aria-label={`Play ${bol} sound: ${desc}`}
                           className="inline-flex flex-col items-start px-3 py-2 rounded-xl bg-[#40234A] hover:bg-[#522D5E] border border-[#E879F9]/65 hover:border-[#FDE047] text-left transition active:scale-95 cursor-pointer"
                         >
                           <span className="text-xs font-extrabold text-[#FEF08A] leading-tight">
+                            <span className="sr-only">Play </span>
                             {bol}
                           </span>
                           <span className="text-[10px] text-[#F5D0FE] leading-tight mt-0.5">
@@ -4923,7 +4928,7 @@ export default function App() {
                       value={taalTempo}
                       aria-valuetext={`${taalTempo} beats per minute`}
                       onChange={(e) => setTaalTempo(Number(e.target.value))}
-                      className="flex-1 sm:w-44 accent-[#FBBF24] cursor-pointer"
+                      className="flex-1 sm:w-44 min-h-[32px] py-2 accent-[#FBBF24] cursor-pointer"
                     />
                     <span className="font-mono font-bold text-[#FDE047] min-w-[54px] text-right">
                       {taalTempo} BPM
