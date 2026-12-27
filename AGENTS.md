@@ -8,7 +8,7 @@ Follow Semantic Versioning (`MAJOR.MINOR.PATCH`) for `package.json`:
 
 ## Accessibility Validation Policy
 
-Always validate UI changes with **`axe-core`** (`npm run test:a11y`, powered by `scripts/a11y_audit.py`) across WCAG 2.0 / 2.1 / 2.2 Level A, AA, and `best-practice` tags on mobile (`390×844`, `has_touch: true`) and desktop (`1280×800`), covering every primary tab and sub-view. Fix all violations and note any manual screen-reader checks still needed (such as TalkBack/VoiceOver).
+Always validate UI changes with **`axe-core`** and a **screen-reader handoff smoke test** (`npm run test:a11y`, powered by `scripts/a11y_audit.py`) across WCAG 2.0 / 2.1 / 2.2 Level A, AA, and `best-practice` tags on mobile (`390×844`, `has_touch: true`) and desktop (`1280×800`), covering every primary tab, sub-view, Playwright `aria_snapshot()`, CDP `Accessibility.getFullAXTree`, `lang="hi"` attributes, and `[aria-live]` announcement checks. Fix all violations and note any manual screen-reader checks still needed (such as TalkBack/VoiceOver).
 
 ## Release Checklist
 

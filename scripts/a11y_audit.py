@@ -99,6 +99,30 @@ def main():
                     run_axe(page, f"{vp_name}:taal-lab", violations)
 
                 ctx.close()
+
+            # Screen-reader handoff smoke test (Playwright aria_snapshot + CDP AXTree + aria-live)
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, bypass_csp=True)
+            page = ctx.new_page()
+            cdp = ctx.new_cdp_session(page)
+            cdp.send("Accessibility.enable")
+            page.goto(base_url, wait_until="networkidle")
+            page.wait_for_timeout(300)
+
+            full_ax = cdp.send("Accessibility.getFullAXTree")
+            roles = {(n.get("role") or {}).get("value", "") for n in full_ax.get("nodes", [])}
+            has_live_region = page.evaluate("() => Boolean(document.querySelector('[aria-live=\"polite\"]'))")
+            has_lang_hi = page.evaluate("() => document.querySelectorAll('[lang=\"hi\"]').length > 0")
+            main_snapshot = page.locator("main").aria_snapshot()
+            sr_checks = {
+                "hasMainLandmark": "main" in roles,
+                "hasNavigationLandmark": "navigation" in roles,
+                "hasHeading": "heading" in roles and "heading" in main_snapshot,
+                "hasPoliteLiveRegion": has_live_region,
+                "hasLangHi": has_lang_hi,
+            }
+            print(f"SR_HANDOFF_SMOKE_TEST: {sr_checks}")
+            sr_issues = [k for k, ok in sr_checks.items() if not ok]
+            ctx.close()
             browser.close()
     finally:
         httpd.shutdown()
@@ -109,9 +133,11 @@ def main():
         print(f"      target={v['sample']} html={v['html']}")
     if overflow_issues:
         print(f"OVERFLOW ISSUES: {overflow_issues}")
-    if violations or overflow_issues:
+    if sr_issues:
+        print(f"SR HANDOFF ISSUES: {sr_issues}")
+    if violations or overflow_issues or sr_issues:
         sys.exit(1)
-    print("PASS: Zero axe-core violations!")
+    print("PASS: Zero axe-core violations and screen-reader handoff smoke test passed!")
 
 
 if __name__ == "__main__":
