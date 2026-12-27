@@ -14,4 +14,6 @@ Always validate UI changes with **`axe-core`** and a **screen-reader handoff smo
 
 1. Bump `"version"` in `package.json` according to the rule above.
 2. Bump `CACHE_NAME` in `public/sw.js` (e.g. `swara-parampara-offline-v7` → `v8`) so returning mobile/offline clients immediately fetch the new build and see the updated footer badge (`v<version> • <commit>`).
-3. Run `npm run lint && npm run build && npm run test:a11y` before committing and pushing to `main` (pushes auto-deploy to GitHub Pages).
+3. Run the matching verification before committing and pushing to `main` (pushes auto-deploy to GitHub Pages):
+   - **UI / HTML / CSS / interaction / DOM-affecting changes:** `npm run lint && npm run build && npm run test:a11y`.
+   - **Pure logic changes** (data/helpers, tests, docs/config, no markup/style/rendered-control changes): `npm run lint && npm run build` (skip `test:a11y` unless the change alters rendered DOM states, labels, or controls).
