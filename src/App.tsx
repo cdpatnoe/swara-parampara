@@ -3238,7 +3238,7 @@ export default function App() {
       {activeMode === 'learn' && (
         <>
           {/* Maestro Dossiers Sub-Header: Portraits, Progress & Drone */}
-          <div className="relative z-10 bg-[#1A2426]/95 border-b border-teal-400/45 font-ui">
+          <aside aria-label="Maestro Dossiers tools" className="relative z-10 bg-[#1A2426]/95 border-b border-teal-400/45 font-ui">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#E2E8F0]">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
@@ -3316,7 +3316,7 @@ export default function App() {
                 </button>
               </div>
             </div>
-          </div>
+          </aside>
 
           <main
             id="main-content"
